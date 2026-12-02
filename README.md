@@ -11,6 +11,8 @@ Cross-platform C-ABI runtime library (`libauri.so.1`) for the AuriType IME ecosy
   the optional out-of-process `auritype-cloud-helper` sidecar.
 - **C-ABI & Specs**: `c-abi/include/auri.h`, `docs/specs/contracts/platform-c-abi.md`,
   and `docs/specs/contracts/platform-semantic.md`.
+- **Development & Contributing**: see [`CONTRIBUTING.md`](CONTRIBUTING.md) for
+  standalone Rust workflows, side-by-side multi-repo development, and air-gapped builds.
 
 ## Quick Start
 
