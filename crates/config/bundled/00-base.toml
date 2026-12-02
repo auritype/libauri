@@ -1,0 +1,37 @@
+# 应用身份：别名、拒绝名、系统表面。
+# 系统目录：/usr/share/auritype/config/app-identity.d/*.toml
+# 用户目录：$XDG_CONFIG_HOME/auritype/app-identity.d/*.toml
+# 按文件名排序后合并。系统目录先于用户目录。同一个 alias id 以后出现的文件整组替换。
+# reject 与 surface 逐项合并。不要写「域名最后一段自动等于进程名」。
+# 这两个根键写在 [[alias]] 之前。写在后面时，TOML 会把它们算进最后一条别名。
+
+# 归一化之后仍是这些名字，则没有应用身份。
+reject = [
+  "bwrap",
+  "flatpak",
+  "snap",
+  "gnome-shell",
+  "applicationframehost.exe",
+]
+
+# 归一化之后命中，则该焦点是系统表面，不提供共享模式的取样。
+surface = [
+  "gnome-shell",
+  "plasmashell",
+  "gnome-control-center",
+  "systemsettings",
+  "systemsettings.exe",
+  "system settings",
+  "xdg-desktop-portal",
+  "com.auritype.setup",
+  "com.auritype.setup.devel",
+  "auritype-pinyin-setup",
+  "lxqt-config",
+  "ukui-control-center",
+  "dde-control-center",
+  "kscreenlocker_greet",
+]
+
+[[alias]]
+id = "code"
+match = ["code", "code.exe", "com.visualstudio.code"]

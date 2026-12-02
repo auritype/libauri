@@ -1,0 +1,3 @@
+usr/libexec/auritype-personalizationd
+usr/lib/systemd/user/auritype-personalization.service
+usr/lib/systemd/user/auritype-personalization.socket

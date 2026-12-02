@@ -1,0 +1,18 @@
+# EXAMPLE (ADR-0019, optional): socket activation for auritype-cloud-helper.
+# Copy both auritype-cloud.{socket,service} to ~/.config/systemd/user/ and:
+#   systemctl --user daemon-reload && systemctl --user enable --now auritype-cloud.socket
+# Do NOT point units at cargo/target artifacts (see .cursor rule dev-lib-no-persisted-env).
+[Unit]
+Description=AuriType cloud helper socket (per-UID, optional)
+ConditionUser=!root
+
+[Socket]
+# Matches libauri CloudMux default path: $XDG_RUNTIME_DIR/auritype/cloud.sock
+ListenStream=%t/auritype/cloud.sock
+SocketMode=0600
+DirectoryMode=0700
+Accept=no
+Service=auritype-cloud.service
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,68 @@
+name: libauri CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  linux-core:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential debhelper dpkg-dev pkg-config binutils python3
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Workspace tests (synthetic fixtures)
+        run: cargo test --workspace --locked
+      - name: Cross-platform no-uds-ipc compile check
+        run: cargo check -p auri --no-default-features --locked
+      - name: ADR-0019 no-cloud dependency gate
+        run: bash scripts/check-libauri-no-cloud.sh --no-lib
+      - name: Channel-cost holdout gate
+        run: bash scripts/gate-channel-cost.sh
+      - name: Build & verify Debian packages (Ubuntu 22.04 low-glibc baseline)
+        run: |
+          bash scripts/build-debs.sh --profile=dev dist/packages
+          MAX_GLIBC=2.35 bash scripts/verify-debs.sh dist/packages
+
+  cross-compile-matrix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: android-arm64
+            os: ubuntu-latest
+            target: aarch64-linux-android
+            extra: --no-default-features
+          - name: linux-arm64
+            os: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            extra: ""
+          - name: linux-loongarch64
+            os: ubuntu-latest
+            target: loongarch64-unknown-linux-gnu
+            extra: ""
+          - name: windows-x64-msvc
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            extra: --no-default-features
+          - name: ios-arm64
+            os: macos-latest
+            target: aarch64-apple-ios
+            extra: --no-default-features
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Cross-target cargo check (${{ matrix.name }})
+        run: cargo check -p auri --target ${{ matrix.target }} ${{ matrix.extra }} --locked

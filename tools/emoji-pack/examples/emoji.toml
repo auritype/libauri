@@ -1,0 +1,28 @@
+# Example only: the real emoji.toml is product-owned raw material and is
+# intentionally NOT committed to the libauri/runtime tree.
+#
+# Edit an external source with this schema, then build:
+#   cargo run --manifest-path runtime/Cargo.toml -p auri-emoji-pack -- \
+#     --input /path/to/emoji.toml --output runtime/data/emoji/emoji.bin
+#
+# Or from the product repo:
+#   make emoji-catalog EMOJI_SRC=/path/to/emoji.toml
+#
+# Rules:
+# - schema_version must be 1.
+# - emoji/description must be non-empty.
+# - keywords are decoded word surfaces, not pinyin; at least one.
+# - duplicate emoji rows merge keywords; the first description wins.
+# - order in this file is the stable tie-break order.
+
+schema_version = 1
+
+[[emoji]]
+emoji = "😊"
+description = "微笑"
+keywords = ["笑", "开心", "哈哈"]
+
+[[emoji]]
+emoji = "⭐"
+description = "星星"
+keywords = ["星星", "star"]

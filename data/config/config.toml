@@ -1,0 +1,117 @@
+# AuriType 系统模板。未写出的键保持引擎默认。
+# 用户覆盖：~/.config/auritype/config.toml（AURI_CONFIG_PATH 可改路径）
+# 装机路径：/usr/share/auritype/config/config.toml
+
+[dict]
+# 词库根：其下须有 pinyin/manifest.json。空则用 /usr/share/auritype/lexicons。
+# AURI_LEXICON_ROOT 可覆盖。
+# lexicon_root = "/usr/share/auritype/lexicons"
+
+[core]
+# 首字替代用统一 BaseScorer 真分。引擎默认关。
+true_alternative_score = true
+# 全句替换轴，引擎默认都开：
+# replacement_first_char = true
+# replacement_last_word = true
+# replacement_cross = true
+# max_syllable_beam = 12
+# beam_width = 64
+# length_norm_alpha = 0.75
+
+[emoji]
+# 空 = /usr/share/auritype/emoji/emoji.bin。AURI_EMOJI_PATH 可覆盖。
+# path = "/usr/share/auritype/emoji/emoji.bin"
+
+[userdict]
+# 空或省略 → ~/.local/share/auritype/userdict
+# path = ""
+# learning_enabled = true
+# size_penalty = true
+
+[ui]
+# init_chinese = true   # true 中文，false 英文。切换输入法时采用。
+# output_script = 0     # 0 简体，1 繁体
+# punct_width = 1       # 0 半角，1 全角。中文模式忽略。
+# page_size 固定 5，写出别的值也会被忽略。
+# max_candidates = 9
+# frozen_slots = 3
+# page_prev_keys = ["-"]
+# page_next_keys = ["="]
+
+# [candidate.font] 只给候选面板，不进引擎。
+# family 留空 = 内置阿里巴巴普惠体 3.0，缺字再落到系统字体。
+# 字体文件：/usr/share/auritype/fonts/
+# family = ""
+# size = 16
+# weight = 400
+# italic = false
+# lineHeight = 1.2
+# letterSpacing = 0.0
+# color = "#1F1F1FFF"
+# fallback = ["Noto Sans CJK SC", "WenQuanYi Micro Hei"]
+# scaleWithSystem = true
+
+# [pinyin]
+# scheme = 0            # 0 全拼，1 双拼
+# shuangpin_scheme = 0  # 0 微软 1 自然码 2 智能ABC 3 紫光 4 拼音加加 5 小鹤
+# show_raw = false
+# fuzzy_enabled = true
+# fuzzy_pairs = ["n-l", "f-h", "zh-z", "ch-c", "sh-s", "r-l", "an-ang", "en-eng", "in-ing", "ian-iang", "uan-uang"]
+# correction_enabled = true
+
+# [wubi]
+# variant = 86
+# auto_commit_unique = true
+# top_commit_on_overflow = true
+# select_keys_enabled = true
+# z_behavior = "commercial"   # passthrough | repeat | wildcard | commercial
+
+# [policy]
+# privacy_mode = false        # true 时关闭云端
+
+# [hotkeys] 小写。空字符串关闭该绑定。
+# Shift 点击中/英、Esc、Ctrl+C、PageUp/PageDown、数字选词不能改。
+# punct_width = "shift+space"
+# output_script = "ctrl+shift+f"
+# symbol_pad = "ctrl+semicolon"   # 只由设置页和 IBus 桥读取
+
+# [llm] 云端精排。默认关。密钥放在桌面密钥环，不写进这个文件。
+# enabled = false
+# provider = "deepseek"
+# api_url = "https://api.deepseek.com/v1/chat/completions"
+# model = "deepseek-chat"
+# timeout_secs = 5
+# max_candidates = 3
+# max_retries = 2
+# retry_base_backoff_ms = 250
+# retry_max_backoff_ms = 2000
+# rate_limit_rps = 2.5
+# circuit_open_after = 5
+
+# [continuation] 需要 [llm] enabled。默认关。
+# enabled = false
+# idle_trigger_ms = 300
+# min_ghost_confidence = 0.6
+# context_window_chars = 800
+# anonymize_context = true
+# stream = true
+
+# 端侧异步精排已去掉。这里只留按键同步的 4M 过滤。
+# mode 保持 disabled，不要写成 opportunistic，也不要填 local_model_path。
+# 4M 权重由可选数据包 auritype-model-4m（auritype/auritype-data）安装到下列路径；
+# 缺失时引擎自动 fail-open 降级，不阻断输入。
+[neural]
+mode = "disabled"
+fast_filter_model_path = "/usr/share/auritype/models/auri-rerank-4m.safetensors"
+fast_filter_model_sha256 = "a0a7e91d2972373193ab84881c4c9101740303804deec4818ac701455e6bc1b3"
+sync_slot0_experiment = true
+fast_filter_margin = 0.5
+fast_filter_budget_us = 20000
+fast_filter_stable_margin = 0.4
+fast_filter_stable_first_char_margin = 0.4
+fast_filter_stable_cross_margin = 0.4
+fast_filter_stable_prefix_margin = 0.5
+fast_filter_first_char_margin = 0.25
+fast_filter_row_margin = 0.5
+fast_filter_local_margin = 1.0
+channel_cost_path = "/usr/share/auritype/models/channel-cost-v1.txt"

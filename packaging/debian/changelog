@@ -1,0 +1,10 @@
+libauri (2.1.0-1) unstable; urgency=medium
+
+  * Standalone BSD-3-Clause source package with DEP-14 packaging layout.
+  * Export only auri_* symbols via GNU version script (AURI_1.0).
+  * Ship libauri-dev with pkg-config (auri.pc) and CMake config.
+  * Split shared engine assets into libauri-common for conflict-free
+    co-installation of IBus, Fcitx5, and Wayland frontends.
+  * Package auritype-personalizationd and optional auritype-cloud-helper.
+
+ -- AuriType Group <dev@auritype.com>  Wed, 02 Dec 2026 12:00:00 +0800

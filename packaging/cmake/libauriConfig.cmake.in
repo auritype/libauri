@@ -1,0 +1,27 @@
+# CMake package configuration for libauri (Fcitx5, Windows TSF, C/C++ hosts)
+if(NOT TARGET libauri::auri)
+    get_filename_component(_libauri_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+    find_path(LIBAURI_INCLUDE_DIR
+        NAMES auri.h
+        PATHS "${_libauri_prefix}/include/auri" "${_libauri_prefix}/include"
+        NO_DEFAULT_PATH
+    )
+    find_library(LIBAURI_LIBRARY
+        NAMES auri libauri
+        PATHS "${CMAKE_CURRENT_LIST_DIR}/../.." "${_libauri_prefix}/lib"
+        NO_DEFAULT_PATH
+    )
+    if(NOT LIBAURI_INCLUDE_DIR OR NOT LIBAURI_LIBRARY)
+        set(libauri_FOUND FALSE)
+        return()
+    endif()
+    add_library(libauri::auri UNKNOWN IMPORTED)
+    set_target_properties(libauri::auri PROPERTIES
+        IMPORTED_LOCATION "${LIBAURI_LIBRARY}"
+        INTERFACE_INCLUDE_DIRECTORIES "${LIBAURI_INCLUDE_DIR}"
+    )
+    set(LIBAURI_INCLUDE_DIRS "${LIBAURI_INCLUDE_DIR}")
+    set(LIBAURI_LIBRARIES libauri::auri)
+    set(LIBAURI_VERSION "@VERSION@")
+endif()
+set(libauri_FOUND TRUE)

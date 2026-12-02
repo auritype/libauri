@@ -1,0 +1,4 @@
+module LibAuri [system] {
+    header "auri.h"
+    export *
+}

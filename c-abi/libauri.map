@@ -1,0 +1,11 @@
+/* GNU ELF linker version script for libauri.so.1.
+ * Export ONLY public C-ABI entry points (auri_*); hide all internal Rust and
+ * vendored C/Rust symbols (such as opencc_*) to prevent symbol collisions when
+ * embedded into host processes (Fcitx5, TSF, third-party apps).
+ */
+AURI_1.0 {
+  global:
+    auri_*;
+  local:
+    *;
+};

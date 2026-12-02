@@ -1,0 +1,17 @@
+# EXAMPLE (ADR-0019, optional): started on demand by auritype-cloud.socket.
+# The helper exits by itself after ~300 s idle; the socket re-activates it.
+[Unit]
+Description=AuriType cloud helper (optional sidecar)
+Requires=auritype-cloud.socket
+After=auritype-cloud.socket
+ConditionUser=!root
+
+[Service]
+Type=simple
+# LISTEN_FDS=1 from auritype-cloud.socket; `serve` is optional (default command).
+ExecStart=/usr/libexec/auritype-cloud-helper serve
+KillSignal=SIGTERM
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+PrivateTmp=yes

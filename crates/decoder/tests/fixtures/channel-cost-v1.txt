@@ -1,0 +1,14 @@
+# channel-cost-v1
+soft_initial_nll 5.500000
+soft_final_nll 5.500000
+hard_step_nll 6.000000
+abbrev_nll 3.000000
+abbrev_fill_nll 0.250000
+correction_nll 3.000000
+correction_key_distance_scale 0.150000
+correction_insertion_deletion_nll 0.750000
+correction_transposition_nll 0.750000
+temperature 1.000000
+max_obs_nll 12.000000
+pair sh-s 7.000000
+pair en-eng 7.000000

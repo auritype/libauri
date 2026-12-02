@@ -1,0 +1,29 @@
+[package]
+name = "auritype-lexical-convert"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "auritype-convert"
+path = "src/main.rs"
+
+[dependencies]
+auri-static-store = { path = "../../crates/static-store" }
+auri-lexical = { path = "../../crates/lexical" }
+auri-protocol = { path = "../../crates/protocol" }
+kernel = { path = "../../crates/kernel" }
+clap = { workspace = true, features = ["derive"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+sha2 = "0.10"
+csv = "1.3"
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+unicode-normalization = "0.1"
+rayon = "1"
+ferrous-opencc = { version = "0.4", default-features = false, features = ["t2s-conversion"], optional = true }
+
+[features]
+default = ["opencc"]
+opencc = ["dep:ferrous-opencc"]

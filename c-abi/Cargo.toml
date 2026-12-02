@@ -1,0 +1,47 @@
+[package]
+name = "auri"
+description = "The C-ABI runtime library for the AuriType Chinese Pinyin input method ecosystem."
+version = "1.0.0"
+edition = "2021"
+
+[lib]
+# cdylib 生成: Linux (.so), Windows (.dll), macOS (.dylib)
+# staticlib 生成: iOS / Android / 静态编译环境 (.a)
+#
+# Cargo 的 [profile.*] / [features] 不能选择 crate-type。默认两者都编；
+# Linux deb 用 `cargo rustc --crate-type cdylib` 只出 .so，跳过 .a 链接。
+crate-type = ["cdylib", "staticlib"]
+path = "src/lib.rs" 
+
+[features]
+default = ["uds-ipc"]
+# Linux/Unix AF_UNIX IPC to out-of-process personalizationd and optional cloud-helper.
+# Disabled automatically on non-Unix targets (Windows TSF) or mobile static builds (iOS).
+uds-ipc = ["dep:auri-personalizationd"]
+
+[dependencies]
+# c-abi 边界经 shim 调用（保持 kernel 纯净）。
+kernel = { path = "../crates/kernel", features = ["assembly"] }
+# 服务提供者（真实现，替代 Noop 桩）
+auri-decoder = { path = "../crates/decoder" }
+auri-segment-habit = { path = "../crates/segment-habit" }
+auri-input-history = { path = "../crates/input-history" }
+auri-input = { path = "../crates/input" }
+auri-capabilities = { path = "../crates/capabilities" }
+# 装配层持有进程级端侧 worker + CloudMux（ADR-0019）。libauri 不依赖 tokio / auri-cloud-ai /
+# 任何出网栈；云端只经 cloud-proto 帧走本地 UDS 到可选 helper。
+auri-cloud-proto = { path = "../crates/cloud-proto" }
+auri-config = { path = "../crates/config" }
+auri-ranking = { path = "../crates/ranking" }
+auri-neural = { path = "../crates/neural" }
+auri-render = { path = "../crates/render" }
+tracing.workspace = true
+toml.workspace = true
+zeroize = "1"
+
+[target.'cfg(unix)'.dependencies]
+auri-personalizationd = { path = "../crates/personalizationd", optional = true }
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

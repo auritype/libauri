@@ -1,0 +1,18 @@
+[package]
+name = "auri-emoji-pack"
+description = "Build the compact AuriType emoji catalog from emoji.toml"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "auri-emoji-pack"
+path = "src/main.rs"
+
+[dependencies]
+auri-emoji-format = { path = "../../crates/emoji-format" }
+anyhow = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+serde = { workspace = true, features = ["derive"] }
+sha2 = "0.10"
+toml = { workspace = true }

@@ -1,0 +1,11 @@
+prefix=@PREFIX@
+exec_prefix=${prefix}
+libdir=@LIBDIR@
+includedir=${prefix}/include
+
+Name: auri
+Description: AuriType cross-platform C-ABI IME runtime library
+URL: https://github.com/auritype/libauri
+Version: @VERSION@
+Libs: -L${libdir} -lauri
+Cflags: -I${includedir}/auri

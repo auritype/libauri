@@ -1,0 +1,17 @@
+// swift-tools-version: 5.9
+import PackageDescription
+
+let package = Package(
+    name: "LibAuri",
+    platforms: [.iOS(.v15), .macOS(.v13)],
+    products: [
+        .library(name: "LibAuri", targets: ["LibAuri"]),
+    ],
+    targets: [
+        .binaryTarget(
+            name: "LibAuri",
+            url: "https://github.com/auritype/libauri/releases/download/v@VERSION@/libauri-@VERSION@.xcframework.zip",
+            checksum: "@SHA256@"
+        ),
+    ]
+)

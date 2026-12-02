@@ -1,0 +1,15 @@
+/target/
+/dist/
+/vendor/
+# Large compiled lexicons live in auritype/auritype-data GitHub Releases (never commit *.alx)
+/data/lexicons/*/segments/*.alx
+*.deb
+*.ddeb
+*.changes
+*.buildinfo
+*.rpm
+*.aar
+*.xcframework/
+*.zip
+*.tar.gz
+*.tar.xz

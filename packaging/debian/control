@@ -1,0 +1,74 @@
+Source: libauri
+Section: libs
+Priority: optional
+Maintainer: AuriType Group <dev@auritype.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ cargo,
+ rustc,
+ binutils,
+ pkg-config
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/auritype/libauri
+Vcs-Git: https://github.com/auritype/libauri.git
+Vcs-Browser: https://github.com/auritype/libauri
+
+Package: libauri1
+Section: libs
+Architecture: any
+Multi-Arch: same
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends}
+Description: AuriType cross-platform C-ABI runtime library
+ Shared library implementing AuriType input semantics, lattice decoding,
+ and lexical/ranking pipelines. Licensed under BSD-3-Clause with SONAME
+ libauri.so.1. Links no network, TLS, or Secret Service code (strictly
+ on-device).
+
+Package: libauri-dev
+Section: libdevel
+Architecture: any
+Multi-Arch: same
+Depends:
+ libauri1 (= ${binary:Version}),
+ ${misc:Depends}
+Description: development files for the AuriType C-ABI runtime library
+ Provides the C-ABI header (auri.h), libauri.so linker symlink, pkg-config
+ metadata (auri.pc), and CMake package config (libauriConfig.cmake) for
+ building platform frontends such as Fcitx5 and custom C/C++ hosts.
+
+Package: libauri-common
+Section: misc
+Architecture: all
+Multi-Arch: foreign
+Depends:
+ ${misc:Depends}
+Description: shared architecture-independent runtime assets for libauri
+ Provides the default engine configuration template (/usr/share/auritype/config/config.toml),
+ compiled emoji and symbol catalogs (emoji.bin, symbol.bin), and calibrated
+ phonetic channel-cost matrix (channel-cost-v1.txt). Shared without file
+ conflicts across IBus, Fcitx5, and Wayland frontends.
+
+Package: auritype-personalizationd
+Section: utils
+Architecture: any
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends}
+Description: per-UID single-writer personalization daemon for AuriType
+ Coordinates disk writes to per-user input history and segment habit stores
+ across concurrent IME sessions and frontends (IBus, Fcitx5, Wayland) via a
+ user-scoped AF_UNIX socket and systemd user activation units.
+
+Package: auritype-cloud-helper
+Section: utils
+Architecture: any
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends}
+Description: optional out-of-process cloud sidecar for AuriType
+ Optional HTTPS sentence/continuation helper and Secret Service credential CLI
+ installed to /usr/libexec/auritype-cloud-helper. Omitting this package yields
+ a provably on-device-only installation suitable for air-gapped deployments.

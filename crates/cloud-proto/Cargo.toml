@@ -1,0 +1,11 @@
+[package]
+name = "auri-cloud-proto"
+description = "Cloud helper wire protocol: manual length-prefixed binary frames + sync CloudTransport (no network, no tokio, no serde)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+auri-protocol = { path = "../protocol" }
+thiserror = { workspace = true }
+zeroize = "1"

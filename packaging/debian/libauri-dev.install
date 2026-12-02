@@ -1,0 +1,4 @@
+usr/lib/*/libauri.so
+usr/lib/*/pkgconfig/auri.pc
+usr/lib/*/cmake/libauri
+usr/include/auri/auri.h

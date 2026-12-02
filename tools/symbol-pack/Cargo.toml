@@ -1,0 +1,17 @@
+[package]
+name = "auri-symbol-pack"
+description = "Build the compact AuriType symbol catalog from symbols.toml"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "auri-symbol-pack"
+path = "src/main.rs"
+
+[dependencies]
+auri-symbol-format = { path = "../../crates/symbol-format" }
+anyhow = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+serde = { workspace = true, features = ["derive"] }
+toml = { workspace = true }

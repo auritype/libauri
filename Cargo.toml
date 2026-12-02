@@ -1,0 +1,42 @@
+[workspace]
+resolver = "2"
+members = [
+    "c-abi",
+    "crates/*",
+    "tools/*",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "BSD-3-Clause"
+
+[workspace.dependencies]
+# 不用 full。显式只要 runtime/time/macros；net/io-util/sync 由 reqwest 并集进来。
+# 仍会看到 fs/process：来自 secret-service → zbus，不是本 workspace 声明的。
+tokio = { version = "1", default-features = false, features = [
+    "rt",
+    "rt-multi-thread",
+    "macros",
+    "time",
+] }
+im = "15"
+crossbeam = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bincode = "1"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+clap = { version = "4", features = ["derive"] }
+thiserror = "2"
+anyhow = "1"
+rand = "0.8"
+ringbuf = "0.4"
+smallvec = "1"
+toml = "0.8"
+atomic = "0.6"
+
+[profile.bench]
+lto = "thin"
+codegen-units = 1

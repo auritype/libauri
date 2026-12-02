@@ -1,0 +1,25 @@
+[package]
+name = "auri-lexical"
+description = "L3 Lexical Substrate（AURILEX V8 segment builder + query engine + user lexicon）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+auri-protocol = { path = "../protocol" }
+auri-static-store = { path = "../static-store" }
+# M6：音节表 + 双拼键位经 Stage A 取得（lexical 不得直接依赖 kernel），禁止在 lexical 内平行复制
+auri-input = { path = "../input" }
+serde = { workspace = true }
+smallvec = { workspace = true, features = ["serde"] }
+memmap2 = "0.9"
+thiserror = { workspace = true }
+tracing = { workspace = true }
+lru = "0.12"
+toml = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"
+# v8_wm_phase1_bench：Oracle JSON 解析、冷页驱逐（posix_fadvise / mincore / getrusage）
+serde_json = { workspace = true }
+libc = "0.2"

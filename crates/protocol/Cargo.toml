@@ -1,0 +1,17 @@
+[package]
+name = "auri-protocol"
+description = "L1 shared Snapshot / DTO / Event / Identity / Config types (serde + surface-code NFD only)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+smallvec = { workspace = true, features = ["serde"] }
+# Lexical surface_code only (CanonicalizationContract §2.5). Not used by InputKey.
+unicode-normalization = "0.1"
+# OutputPolicy Traditional: embedded OpenCC S2t (Apache-2.0; see third_party/ferrous-opencc/).
+ferrous-opencc = { version = "0.4", default-features = false, features = ["s2t-conversion"] }
+
+[dev-dependencies]
+serde_json = { workspace = true }

@@ -1,0 +1,157 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+DPKG_EXPORT_BUILDFLAGS = 1
+include /usr/share/dpkg/default.mk
+
+LIB_NAME       := libauri.so
+LIB_SONAME     := libauri.so.1
+LIB_TARGET_DIR := usr/lib/$(DEB_HOST_MULTIARCH)
+AURI_INCLUDE_DIR := usr/include/auri
+UPSTREAM_VER   := $(DEB_VERSION_UPSTREAM)
+
+CARGO_TARGET_DIR := $(CURDIR)/debian/.cargo-target
+ifeq ($(CARGO_HOME),)
+  CARGO_HOME := $(CURDIR)/debian/.cargo-home
+endif
+export CARGO_TARGET_DIR CARGO_HOME
+
+CARGO_PROFILE_RELEASE_DEBUG := true
+ifneq (,$(filter nodbg,$(DEB_BUILD_OPTIONS)))
+    CARGO_PROFILE_RELEASE_DEBUG := false
+endif
+export CARGO_PROFILE_RELEASE_DEBUG
+
+uniq = $(if $1,$(firstword $1) $(call uniq,$(filter-out $(firstword $1),$(wordlist 2,$(words $1),$1))))
+export RUSTFLAGS += $(foreach flag,$(call uniq,$(LDFLAGS)),-C link-arg=$(flag))
+
+CARGO_JOBS :=
+ifneq (,$(filter parallel=%,$(DEB_BUILD_OPTIONS)))
+    NUMJOBS := $(patsubst parallel=%,%,$(filter parallel=%,$(DEB_BUILD_OPTIONS)))
+    CARGO_JOBS := -j$(NUMJOBS)
+endif
+
+CARGO_TARGET_FLAG :=
+CARGO_LINKER_FLAG :=
+CARGO_OUT_DIR := $(CARGO_TARGET_DIR)/release
+ifneq ($(DEB_BUILD_ARCH),$(DEB_HOST_ARCH))
+    ifeq ($(DEB_HOST_RUST_TYPE),)
+        $(error DEB_HOST_RUST_TYPE is unset for cross-compilation)
+    endif
+    CARGO_TARGET_FLAG := --target $(DEB_HOST_RUST_TYPE)
+    CARGO_LINKER_FLAG := -C linker=$(DEB_HOST_GNU_TYPE)-gcc
+    CARGO_OUT_DIR := $(CARGO_TARGET_DIR)/$(DEB_HOST_RUST_TYPE)/release
+endif
+
+LIB_PATH   := $(CARGO_OUT_DIR)/$(LIB_NAME)
+PERS_BIN   := $(CARGO_OUT_DIR)/auritype-personalizationd
+HELPER_BIN := $(CARGO_OUT_DIR)/auritype-cloud-helper
+HELPER_CRATE := $(CURDIR)/crates/cloud-helper/Cargo.toml
+ifeq ($(wildcard $(HELPER_CRATE)),)
+    export DH_OPTIONS += -Nauritype-cloud-helper
+endif
+
+# Offline vendored source tarball support (air-gapped / distro buildroots).
+CARGO_OFFLINE_FLAG :=
+ifneq ($(wildcard $(CURDIR)/vendor),)
+    CARGO_OFFLINE_FLAG := --offline
+endif
+
+%:
+	dh $@ --without autoreconf --without perl
+
+override_dh_auto_clean:
+	dh_auto_clean
+	rm -rf "$(CURDIR)/debian/tmp" "$(CARGO_TARGET_DIR)" "$(CURDIR)/debian/.cargo-home"
+
+override_dh_auto_build-arch:
+	mkdir -p "$(CARGO_TARGET_DIR)"
+	@if [ ! -d "$(CURDIR)/vendor" ] && [ ! -d "$(CARGO_HOME)/registry" ] && [ -d "$${HOME}/.cargo/registry" ]; then \
+		mkdir -p "$(CARGO_HOME)/registry"; \
+		cp -a "$${HOME}/.cargo/registry/." "$(CARGO_HOME)/registry/"; \
+	fi
+	$(MAKE) build \
+		CARGO="cargo $(CARGO_OFFLINE_FLAG)" \
+		CARGO_TARGET_DIR="$(CARGO_TARGET_DIR)" \
+		CARGO_HOME="$(CARGO_HOME)" \
+		CARGO_JOBS="$(CARGO_JOBS)" \
+		CARGO_PROFILE_RELEASE_DEBUG="$(CARGO_PROFILE_RELEASE_DEBUG)" \
+		CARGO_INCREMENTAL=0 \
+		CARGO_TARGET_FLAG="$(CARGO_TARGET_FLAG)" \
+		CARGO_LINKER_FLAG="$(CARGO_LINKER_FLAG)" \
+		CARGO_OUT_DIR="$(CARGO_OUT_DIR)"
+	@if [ -f "$(HELPER_CRATE)" ]; then \
+		$(MAKE) cloud-helper \
+			CARGO="cargo $(CARGO_OFFLINE_FLAG)" \
+			CARGO_TARGET_DIR="$(CARGO_TARGET_DIR)" \
+			CARGO_HOME="$(CARGO_HOME)" \
+			CARGO_JOBS="$(CARGO_JOBS)" \
+			CARGO_PROFILE_RELEASE_DEBUG="$(CARGO_PROFILE_RELEASE_DEBUG)" \
+			CARGO_INCREMENTAL=0 \
+			CARGO_TARGET_FLAG="$(CARGO_TARGET_FLAG)" \
+			CARGO_LINKER_FLAG="$(CARGO_LINKER_FLAG)" \
+			CARGO_OUT_DIR="$(CARGO_OUT_DIR)"; \
+	fi
+
+override_dh_auto_build-indep:
+	@:
+
+override_dh_auto_test:
+	@:
+
+override_dh_auto_install-arch:
+	@set -e; \
+	install_root="$(CURDIR)/debian/tmp"; \
+	lib_dest="$$install_root/$(LIB_TARGET_DIR)"; \
+	install -d "$$lib_dest" "$$install_root/$(AURI_INCLUDE_DIR)" \
+		"$$lib_dest/pkgconfig" "$$lib_dest/cmake/libauri"; \
+	SONAME=$$(readelf -d "$(LIB_PATH)" \
+		| sed -E -n 's/.*\(SONAME\)[^[]*\[([^]]+)\].*/\1/p'); \
+	if [ "$$SONAME" != "$(LIB_SONAME)" ]; then \
+		echo "ERROR: Expected SONAME '$(LIB_SONAME)', got '$$SONAME'" >&2; \
+		exit 1; \
+	fi; \
+	install -m 644 "$(LIB_PATH)" "$$lib_dest/$$SONAME"; \
+	ln -sf "$$SONAME" "$$lib_dest/$(LIB_NAME)"; \
+	install -m 644 c-abi/include/auri.h "$$install_root/$(AURI_INCLUDE_DIR)/auri.h"; \
+	sed -e 's|@PREFIX@|/usr|g' \
+	    -e 's|@LIBDIR@|/usr/lib/$(DEB_HOST_MULTIARCH)|g' \
+	    -e 's|@VERSION@|$(UPSTREAM_VER)|g' \
+	    packaging/pkgconfig/auri.pc.in > "$$lib_dest/pkgconfig/auri.pc"; \
+	sed -e 's|@VERSION@|$(UPSTREAM_VER)|g' \
+	    packaging/cmake/libauriConfig.cmake.in > "$$lib_dest/cmake/libauri/libauriConfig.cmake"; \
+	sed -e 's|@VERSION@|$(UPSTREAM_VER)|g' \
+	    packaging/cmake/libauriConfigVersion.cmake.in > "$$lib_dest/cmake/libauri/libauriConfigVersion.cmake"; \
+	install -D -m 644 crates/protocol/third_party/ferrous-opencc/LICENSE \
+		"$$install_root/usr/share/doc/libauri1/third_party/ferrous-opencc/LICENSE"; \
+	install -D -m 644 crates/protocol/third_party/ferrous-opencc/NOTICE \
+		"$$install_root/usr/share/doc/libauri1/third_party/ferrous-opencc/NOTICE"; \
+	install -D -m 755 "$(PERS_BIN)" \
+		"$$install_root/usr/libexec/auritype-personalizationd"; \
+	install -D -m 644 packaging/systemd/auritype-personalization.service \
+		"$$install_root/usr/lib/systemd/user/auritype-personalization.service"; \
+	install -D -m 644 packaging/systemd/auritype-personalization.socket \
+		"$$install_root/usr/lib/systemd/user/auritype-personalization.socket"; \
+	if [ -f "$(HELPER_CRATE)" ]; then \
+		install -D -m 755 "$(HELPER_BIN)" \
+			"$$install_root/usr/libexec/auritype-cloud-helper"; \
+		for unit in auritype-cloud.socket auritype-cloud.service; do \
+			install -D -m 644 "packaging/systemd/examples/$$unit" \
+				"$$install_root/usr/share/doc/auritype-cloud-helper/examples/$$unit"; \
+		done; \
+	fi
+
+override_dh_auto_install-indep:
+	@set -e; \
+	install_root="$(CURDIR)/debian/tmp"; \
+	install -D -m 644 data/config/config.toml \
+		"$$install_root/usr/share/auritype/config/config.toml"; \
+	install -D -m 644 data/emoji/emoji.bin \
+		"$$install_root/usr/share/auritype/emoji/emoji.bin"; \
+	install -D -m 644 data/symbol/symbol.bin \
+		"$$install_root/usr/share/auritype/symbol/symbol.bin"; \
+	install -D -m 644 data/models/channel-cost-v1.txt \
+		"$$install_root/usr/share/auritype/models/channel-cost-v1.txt"
+
+override_dh_shlibdeps:
+	dh_shlibdeps -- --warnings=5

@@ -1,0 +1,29 @@
+[package]
+name = "auri-personalizationd"
+description = "Per-UID personalization daemon: single writer for History/Habit across sessions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "auri_personalizationd"
+path = "src/lib.rs"
+
+[[bin]]
+name = "auritype-personalizationd"
+path = "src/main.rs"
+
+[dependencies]
+auri-input-history = { path = "../input-history" }
+auri-segment-habit = { path = "../segment-habit" }
+auri-protocol = { path = "../protocol" }
+auri-persist = { path = "../persist" }
+kernel = { path = "../kernel", features = ["assembly"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+libc = "0.2"
+hmac = "0.12"
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"

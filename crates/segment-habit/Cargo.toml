@@ -1,0 +1,16 @@
+[package]
+name = "auri-segment-habit"
+description = "Durable same-key candidate reorder (Mozc SegmentHistory-style; not SessionMemory)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+auri-protocol = { path = "../protocol" }
+auri-persist = { path = "../persist" }
+kernel = { path = "../kernel" }
+serde = { workspace = true }
+bincode = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

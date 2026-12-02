@@ -1,0 +1,19 @@
+[package]
+name = "auri-cloud-ai"
+description = "P（Async）Async Cloud Enhancement（LlmClient 传输层实现）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+auri-protocol = { path = "../protocol" }
+auri-config = { path = "../config" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tokio = { workspace = true }
+# 不用 stream：续写用 resp.text() 收 SSE，stream 会强行打开 tokio/fs。
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+thiserror = { workspace = true }
+secret-service = { version = "4.0", default-features = false, features = ["rt-tokio-crypto-rust"] }
+zeroize = "1"

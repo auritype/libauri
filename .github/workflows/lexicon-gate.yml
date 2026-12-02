@@ -1,0 +1,21 @@
+name: Nightly Lexicon & Cold-RSS Gate
+
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+jobs:
+  lexicon-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install zstd
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zstd
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Fetch static lexicons from auritype-data
+        run: bash scripts/fetch-lexicons.sh
+      - name: Run full lexicon & cold-RSS gate
+        run: bash scripts/gate-lexicon.sh "$PWD/data/lexicons"

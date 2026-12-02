@@ -1,0 +1,33 @@
+[package]
+name = "auri-cloud-helper"
+description = "auritype-cloud-helper: optional cloud sidecar (ADR-0019) — UDS daemon for sentence/continuation + Secret Service credential subcommands"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "auri_cloud_helper"
+path = "src/lib.rs"
+
+[[bin]]
+name = "auritype-cloud-helper"
+path = "src/main.rs"
+
+[dependencies]
+auri-cloud-proto = { path = "../cloud-proto" }
+auri-cloud-ai = { path = "../cloud-ai" }
+auri-config = { path = "../config" }
+auri-protocol = { path = "../protocol" }
+# Workspace tokio only enables rt/macros/time; the daemon needs sockets, async IO,
+# channels' sync primitives and SIGTERM. The daemon runs on a current_thread runtime.
+tokio = { workspace = true, features = ["net", "io-util", "sync", "signal"] }
+clap = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+thiserror = { workspace = true }
+toml = { workspace = true }
+libc = "0.2"
+zeroize = "1"
+
+[dev-dependencies]
+tempfile = "3"

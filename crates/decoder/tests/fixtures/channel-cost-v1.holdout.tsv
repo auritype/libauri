@@ -1,0 +1,32 @@
+# 信道代价矩阵验收（channel-cost-v1）。
+# 校准与 CI 共用；改默认 NLL 前必须仍通过本文件。
+#
+# rank  行：精确词必须排在模糊词之前；margin>0 时另要求分数域分差
+#       列：rank  pinyin  exact  exact_freq  fuzzy  fuzzy_pinyin  fuzzy_freq  margin
+# recall行：模糊输入下目标词必须进入 Top-K（验证召回不被矩阵压死）
+#       列：recall  pinyin  target  target_pinyin  target_freq  max_rank
+#
+# 覆盖 DEFAULT_FUZZY_PAIRS 主要声母/韵母对；margin=0.1 要求分数域成立。
+# SoftInitial
+rank	zhang	张	100	脏	zang	50000	0.1
+rank	shixian	实现	50	丝线	sixian	60000	0.1
+rank	ni	你	80	里	li	50000	0.1
+rank	fang	方	80	航	hang	50000	0.1
+rank	chi	吃	80	次	ci	50000	0.1
+rank	ran	然	80	蓝	lan	50000	0.1
+# SoftFinal
+rank	fenxi	分析	50	枫溪	fengxi	60000	0.1
+rank	shen	沈	50	生	sheng	60000	0.1
+rank	xin	新	80	星	xing	50000	0.1
+rank	chuan	穿	80	窗	chuang	50000	0.1
+rank	ban	办	80	帮	bang	50000	0.1
+rank	qian	前	80	强	qiang	50000	0.1
+# Hard（声母+韵母同变）
+rank	zhang	张	100	赞	zan	50000	0.1
+# 多音节 SoftInitial（shui→sui）
+rank	shuishi	水师	50	随时	suishi	60000	0.1
+# 召回：强模糊仍进 Top-N
+recall	zongguo	中国	zhongguo	60000	5
+recall	sanghai	上海	shanghai	60000	5
+recall	lin	您	nin	60000	5
+recall	cang	长	chang	60000	5

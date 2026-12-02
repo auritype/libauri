@@ -1,0 +1,24 @@
+[package]
+name = "auri-neural-tools"
+description = "Offline neural calibration / A-B / asset generators (not shipped)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "table_surface_gaps"
+path = "src/bin/table_surface_gaps.rs"
+
+[[bin]]
+name = "sync_filter_cases"
+path = "src/bin/sync_filter_cases.rs"
+
+[dependencies]
+auri-neural = { path = "../../crates/neural" }
+auri-protocol = { path = "../../crates/protocol" }
+auri-config = { path = "../../crates/config" }
+auri-decoder = { path = "../../crates/decoder" }
+auri-lexical = { path = "../../crates/lexical" }
+kernel = { path = "../../crates/kernel" }
+serde_json = { workspace = true }

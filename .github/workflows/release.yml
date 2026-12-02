@@ -1,0 +1,120 @@
+name: libauri Multi-Platform Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  linux-deb:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deb tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential debhelper dpkg-dev pkg-config binutils python3 xz-utils
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build & verify portable Debian packages (glibc <= 2.35)
+        run: |
+          bash scripts/build-debs.sh --profile=release dist/packages
+          MAX_GLIBC=2.35 bash scripts/verify-debs.sh dist/packages
+      - name: Build offline vendored source tarball & runtime assets
+        run: bash scripts/make-vendored-tarball.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-deb-and-source
+          path: |
+            dist/packages/*.deb
+            dist/release/*.tar.xz
+            dist/release/*.tar.gz
+
+  linux-rpm:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:41
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install rpmbuild & Rust
+        run: |
+          dnf install -y rpm-build gcc pkgconf-pkg-config binutils make rust cargo
+      - name: Build RPMs
+        run: |
+          VER="$(tr -d '[:space:]' < VERSION | cut -d- -f1)"
+          REL="$(tr -d '[:space:]' < VERSION | cut -d- -f2)"
+          AURI_SRC_ROOT="$PWD" rpmbuild -bb packaging/rpm/libauri.spec \
+            --define "_topdir $PWD/dist/rpmbuild" \
+            --define "pkg_version ${VER}" --define "pkg_release ${REL}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-rpm
+          path: dist/rpmbuild/RPMS/**/*.rpm
+
+  android-aar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: Build Android Prefab AAR
+        run: bash packaging/android/build-aar.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-aar
+          path: dist/android/*
+
+  ios-xcframework:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - name: Build iOS Static XCFramework
+        run: bash packaging/apple/build-xcframework.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcframework
+          path: dist/apple/*
+
+  windows-sdk:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Build Windows x64 MSVC SDK
+        shell: pwsh
+        run: ./packaging/windows/pack-sdk.ps1 -Arch x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-sdk
+          path: dist/windows/*.zip
+
+  publish-release:
+    needs: [linux-deb, linux-rpm, android-aar, ios-xcframework, windows-sdk]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+      - name: Generate SHA256SUMS
+        working-directory: release-files
+        run: sha256sum * > SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release-files/*
+          generate_release_notes: true

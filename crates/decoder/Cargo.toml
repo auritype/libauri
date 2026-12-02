@@ -1,0 +1,18 @@
+[package]
+name = "auri-decoder"
+description = "L2 Stage B/C 前半（Decode：Lattice / NgramModel / Viterbi / BeamSearch / FrontierCertificate）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+kernel = { path = "../kernel" }
+auri-lexical = { path = "../lexical" }
+auri-protocol = { path = "../protocol" }
+serde = { workspace = true }
+smallvec = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"
+serde_json = { workspace = true }

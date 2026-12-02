@@ -1,0 +1,11 @@
+[package]
+name = "auri-capabilities"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+kernel = { path = "../kernel" }
+auri-emoji-format = { path = "../emoji-format" }
+auri-symbol-format = { path = "../symbol-format" }
+# E4-B：AsyncQoS 线程优先级（Linux SCHED_IDLE；非 Linux no-op）
+libc = "0.2"

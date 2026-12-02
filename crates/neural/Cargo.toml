@@ -1,0 +1,16 @@
+[package]
+name = "auri-neural"
+description = "P（Async）Neural Provider（本地 FourMProvider（同步 4M））"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+auri-protocol = { path = "../protocol" }
+auri-neural-rerank = { path = "../neural-rerank" }
+serde = { workspace = true }
+# 可选模型 hash 门控：hash 不匹配时禁用同步过滤，fail-open。
+sha2 = "0.10"
+
+[dev-dependencies]
+serde_json = { workspace = true }

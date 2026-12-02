@@ -1,0 +1,11 @@
+[package]
+name = "auri-input"
+description = "L2 Stage A（Input Frontend：EventNormalizer / ModeController / InputScheme / Segmentation）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+kernel = { path = "../kernel" }
+serde = { workspace = true }
+smallvec = { workspace = true, features = ["serde"] }

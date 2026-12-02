@@ -1,0 +1,26 @@
+[Unit]
+Description=AuriType per-user personalization service (single writer)
+PartOf=graphical-session.target
+After=graphical-session.target auritype-personalization.socket
+Requires=auritype-personalization.socket
+# 每 UID 一个实例；不同用户由 systemd user manager、XDG_RUNTIME_DIR 和 UID 隔离。
+ConditionUser=!root
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/auritype-personalizationd \
+    --socket %t/auritype/personalization.sock \
+    --history-dir %h/.local/share/auritype/input_history \
+    --habit-dir %h/.local/share/auritype/segment_habit
+# P2-2-c：SIGTERM → daemon 最终 flush；勿用 SIGKILL 作为首信号。
+KillSignal=SIGTERM
+TimeoutStopSec=10s
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,16 @@
+[Unit]
+Description=AuriType personalization socket (per-UID single writer)
+PartOf=graphical-session.target
+# 每 UID 一个监听；文件在 $XDG_RUNTIME_DIR，随用户会话消失。
+ConditionUser=!root
+
+[Socket]
+ListenStream=%t/auritype/personalization.sock
+SocketMode=0600
+DirectoryMode=0700
+Accept=no
+# 与 .service 同名以外显式绑定，避免改名时歧义。
+Service=auritype-personalization.service
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,13 @@
+[package]
+name = "auri-persist"
+description = "Process-level single-writer snapshot persistence for personalization stores"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+libc = "0.2"
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

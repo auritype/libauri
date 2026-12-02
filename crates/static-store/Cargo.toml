@@ -1,0 +1,18 @@
+[package]
+name = "auri-static-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+auri-protocol = { path = "../protocol" }
+memmap2 = "0.9"
+thiserror.workspace = true
+serde = { workspace = true }
+# M7 Release Manifest（JSON）+ 段文件 SHA-256 校验
+serde_json = { workspace = true }
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"
+

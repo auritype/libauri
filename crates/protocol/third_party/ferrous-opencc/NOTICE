@@ -1,0 +1,16 @@
+ferrous-opencc
+Copyright 2024–2026 apoint123 <vpnzaph@outlook.com>
+Licensed under the Apache License, Version 2.0.
+https://github.com/apoint123/ferrous-opencc
+
+This product embeds Open Chinese Convert (OpenCC) configuration and
+dictionary data derived from:
+
+  OpenCC
+  Copyright 2010–2022 BYVoid <byvoid.kcp@gmail.com> and contributors
+  Licensed under the Apache License, Version 2.0.
+  https://github.com/BYVoid/OpenCC
+
+AuriType links ferrous-opencc into libauri for OutputPolicy Traditional
+projection (BuiltinConfig::S2t). Redistributors of libauri / ibus-auritype
+must retain this NOTICE and the accompanying LICENSE (Apache-2.0).

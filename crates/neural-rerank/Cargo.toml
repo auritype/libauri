@@ -1,0 +1,25 @@
+[package]
+name = "auri-neural-rerank"
+version = "0.2.0"
+edition = "2021"
+# Verified against this toolchain; nothing here needs anything newer, and a low floor is the point.
+rust-version = "1.75"
+description = "Neural rerank model for local Auri"
+categories = ["text-processing"]
+
+[features]
+# Benchmark/CI escape hatch; production builds use the SIMD path.
+force-scalar = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[lints.rust]
+# Unsafe is confined to `src/simd.rs`. The rest of the crate stays free of
+# `unsafe`; do not reintroduce a crate-wide forbid.
+unknown_lints = "allow"
+
+[lints.clippy]
+chunks_exact_to_as_chunks = "allow"

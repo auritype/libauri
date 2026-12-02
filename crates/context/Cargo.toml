@@ -1,0 +1,11 @@
+[package]
+name = "auri-context"
+description = "P Context Plane (provider: produce ContextSnapshot; no kernel writer)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+auri-protocol = { path = "../protocol" }
+serde = { workspace = true }
+smallvec = { workspace = true, features = ["serde"] }

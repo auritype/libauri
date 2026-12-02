@@ -1,0 +1,11 @@
+[package]
+name = "auri-lifecycle"
+description = "P Lifecycle / Upgrade Plane（VersionRegistry / Migration / Activation / Rollback / GC）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+auri-protocol = { path = "../protocol" }
+serde = { workspace = true, features = ["derive"] }
+thiserror = { workspace = true }

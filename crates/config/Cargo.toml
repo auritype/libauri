@@ -1,0 +1,20 @@
+[package]
+name = "auri-config"
+description = "P Configuration Plane（Provider：ConfigContext / CoreConfig overlay / ConfigImpact）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+auri-protocol = { path = "../protocol" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+im = { workspace = true }
+tracing = { workspace = true }
+smallvec = { workspace = true, features = ["serde"] }
+unicode-normalization = "0.1"
+rand = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
