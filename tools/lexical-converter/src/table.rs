@@ -355,9 +355,9 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires repo data/wubi sources; run: cargo test -p auritype-lexical-convert real_wubi_golden -- --ignored"]
+    #[ignore = "requires unpublished sibling auritype-corpus/wubi sources; run: cargo test -p auritype-lexical-convert real_wubi_golden -- --ignored"]
     fn real_wubi_golden() {
-        let base = Path::new("../../../data/wubi");
+        let base = Path::new("../../../auritype-corpus/wubi");
         let mut rows = parse_table_file(&base.join("wubi86.chars.dict.yaml")).unwrap();
         rows.extend(parse_table_file(&base.join("wubi86.words.dict.yaml")).unwrap());
         let built86 = build_table(CodeSpace::Wubi86, rows, &HashSet::new(), &HashMap::new());

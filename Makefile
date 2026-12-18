@@ -91,11 +91,11 @@ help:
 	@echo "  test          Full gate: workspace + auri/auri-decoder (real lexicons, serial tail)"
 	@echo "  test-fast     Smoke gate: same commands with AURI_LEXICON_ROOT= (no lexicon loads)"
 	@echo "  lexicon-build-pinyin  Wipe OUT/pinyin and write generation 1"
-	@echo "                vars: INPUT=<dir of *.dict.yaml> [OUT=<root>]"
-	@echo "                default OUT=data/lexicons"
+	@echo "                vars: INPUT=<dir> / CORPUS_ROOT=<root> [OUT=<root>]"
+	@echo "                default OUT=data/lexicons; corpus auto-discovered at ../auritype-corpus"
 	@echo "  lexicon-build-wubi  Wipe OUT/wubi86 and OUT/wubi98, then write generation 1"
-	@echo "                vars: INPUT=<dir of wubi yaml + charset/> [OUT=<root>]"
-	@echo "                default OUT=data/lexicons"
+	@echo "                vars: INPUT=<dir> / CORPUS_ROOT=<root> [OUT=<root>]"
+	@echo "                default OUT=data/lexicons; corpus auto-discovered at ../auritype-corpus"
 	@echo "  lexicon-audit Verify + audit OUT/pinyin (SHA-256, code order, readings)"
 	@echo "  gate-lexicon  Full release gate on OUT (scripts/gate-lexicon.sh)"
 	@echo "  install       Install lib, daemon, units, and common data to \$$PREFIX（开发路径，deb/rpm 通用）"
@@ -219,14 +219,21 @@ test-fast:
 # ---------------------------------------------------------------------------
 # 发布根 `<OUT>/<码空间>/{manifest.json, segments/base-1.alx}`。
 # 14 个语料文件合成一个拼音段（带声调/异读）。build 目标先删码空间，再写第 1 代。
-#   make lexicon-build-pinyin INPUT=<repo>/data/wanxiang/dicts [OUT=<root>]
-#   make lexicon-build-wubi INPUT=<repo>/data/wubi [OUT=<root>]
+#   make lexicon-build-pinyin [OUT=<root>]   # 默认 ../auritype-corpus/wanxiang/dicts
+#   make lexicon-build-wubi   [OUT=<root>]   # 默认 ../auritype-corpus/wubi
 # 两个 build 目标默认 OUT=data/lexicons，先删对应码空间再写第 1 代。
 # 命令行 OUT= 改写到别的发布根，同样先删该根下的码空间。
 # 之后可用 `make gate-lexicon OUT=...`（或 scripts/gate-lexicon.sh）跑完整发布门禁。
-# 产品语料不在 libauri 树内。未传 INPUT 时用仓内夹具目录（可为空，目标会失败并提示）。
-# 拼音与五笔各用自己的 INPUT：一个目录只服务正在跑的那个目标。
-INPUT   ?= $(CURDIR)/data/fixtures/dicts
+# 产品原始语料不发布，只在仓外私有目录 auritype-corpus（与本仓、auritype-data 同级）；
+# 输入文件的上游来源与 SHA-256 登记在 auritype-data 的 data-manifest.json build_input。
+# 未传 INPUT 时自动发现 $(CORPUS_ROOT)，缺失回退仓内夹具（目标会失败并提示）；
+# CORPUS_ROOT= / AURITYPE_CORPUS_SRC 改语料根，INPUT= 显式指定时两目标共用（旧约定）。
+# 拼音与五笔各用自己的目录：一个目录只服务正在跑的那个目标。
+CORPUS_ROOT ?= $(or $(AURITYPE_CORPUS_SRC),$(CURDIR)/../auritype-corpus)
+PINYIN_CORPUS := $(CORPUS_ROOT)/wanxiang/dicts
+WUBI_CORPUS   := $(CORPUS_ROOT)/wubi
+PINYIN_INPUT  := $(if $(INPUT),$(INPUT),$(if $(wildcard $(PINYIN_CORPUS)/*.dict.yaml),$(PINYIN_CORPUS),$(CURDIR)/data/fixtures/dicts))
+WUBI_INPUT    := $(if $(INPUT),$(INPUT),$(if $(wildcard $(WUBI_CORPUS)/wubi98.dict.yaml),$(WUBI_CORPUS),$(CURDIR)/data/fixtures/dicts))
 # 排除项：非拼音码（简拼/T9）、中英混输、错音表、方言 —— 与规范 §7 的纳入清单互补
 EXCLUDE ?= abbrev,t9_abbrev,mixed,cuoyin,fangyan
 # lexicon-* 配方显式 CARGO_TARGET_DIR=$(BUILD_ROOT)，cargo 写入 $(BUILD_ROOT)/release（与默认 ./target 一致）。
@@ -237,12 +244,12 @@ OUT     ?= $(DEV_LEXICON)
 # 脚本就在本仓 scripts/。
 PRODUCT_SCRIPTS := $(CURDIR)/scripts
 
-# 五笔语料目录就是 INPUT（与拼音同一变量、各跑各的目录）。
+# 五笔语料目录即 WUBI_INPUT（未传 INPUT 时自动发现 $(WUBI_CORPUS)，与拼音各跑各的目录）。
 # 需要：wubi86.chars.dict.yaml、wubi86.words.dict.yaml、wubi98.dict.yaml、charset/GB18030-27533.txt
-WUBI_86_CHARS := $(INPUT)/wubi86.chars.dict.yaml
-WUBI_86_WORDS := $(INPUT)/wubi86.words.dict.yaml
-WUBI_98       := $(INPUT)/wubi98.dict.yaml
-WUBI_COMMON   := $(INPUT)/charset/GB18030-27533.txt
+WUBI_86_CHARS := $(WUBI_INPUT)/wubi86.chars.dict.yaml
+WUBI_86_WORDS := $(WUBI_INPUT)/wubi86.words.dict.yaml
+WUBI_98       := $(WUBI_INPUT)/wubi98.dict.yaml
+WUBI_COMMON   := $(WUBI_INPUT)/charset/GB18030-27533.txt
 
 define convert_wubi
 	CARGO_TARGET_DIR=$(BUILD_ROOT) $(CARGO) build --release -p auritype-lexical-convert
@@ -260,7 +267,7 @@ endef
 
 define convert_lexicon
 	CARGO_TARGET_DIR=$(BUILD_ROOT) $(CARGO) build --release -p auritype-lexical-convert
-	$(CONVERT_BIN) --input-dir $(INPUT) --output $(1)/pinyin \
+	$(CONVERT_BIN) --input-dir $(PINYIN_INPUT) --output $(1)/pinyin \
 	  --format rime --exclude $(EXCLUDE)
 	CARGO_TARGET_DIR=$(BUILD_ROOT) $(CARGO) run --release -p auri-lexical --example audit_lexicon -- $(1)
 endef
@@ -278,9 +285,9 @@ lexicon-build-pinyin lexicon-build-wubi: OUT = $(DEV_LEXICON)
 
 lexicon-build-pinyin:
 	@test -n "$(OUT)" || { echo "ERROR: OUT is empty" >&2; exit 2; }
-	@test -n "$$(ls $(INPUT)/*.dict.yaml 2>/dev/null | head -1)" || { \
-	  echo "ERROR: INPUT=$(INPUT) has no *.dict.yaml" >&2; \
-	  echo "       make lexicon-build-pinyin INPUT=<repo>/data/wanxiang/dicts [OUT=<root>]" >&2; \
+	@test -n "$$(ls $(PINYIN_INPUT)/*.dict.yaml 2>/dev/null | head -1)" || { \
+	  echo "ERROR: PINYIN_INPUT=$(PINYIN_INPUT) has no *.dict.yaml" >&2; \
+	  echo "       维护者语料默认在 $(PINYIN_CORPUS)（CORPUS_ROOT=/INPUT= 可覆盖）；公开构建请下载加工词库: make fetch" >&2; \
 	  exit 2; \
 	}
 	rm -rf "$(OUT)/pinyin"
@@ -290,9 +297,9 @@ lexicon-build-wubi:
 	@test -n "$(OUT)" || { echo "ERROR: OUT is empty" >&2; exit 2; }
 	@test -f "$(WUBI_86_CHARS)" && test -f "$(WUBI_86_WORDS)" \
 	  && test -f "$(WUBI_98)" && test -f "$(WUBI_COMMON)" || { \
-	  echo "ERROR: INPUT=$(INPUT) is missing Wubi sources" >&2; \
+	  echo "ERROR: WUBI_INPUT=$(WUBI_INPUT) is missing Wubi sources" >&2; \
 	  echo "       need wubi86.chars.dict.yaml, wubi86.words.dict.yaml, wubi98.dict.yaml, charset/GB18030-27533.txt" >&2; \
-	  echo "       make lexicon-build-wubi INPUT=<repo>/data/wubi [OUT=<root>]" >&2; \
+	  echo "       维护者语料默认在 $(WUBI_CORPUS)（CORPUS_ROOT=/INPUT= 可覆盖）；公开构建请下载加工词库: make fetch" >&2; \
 	  exit 2; \
 	}
 	rm -rf "$(OUT)/wubi86" "$(OUT)/wubi98"

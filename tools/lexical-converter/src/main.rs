@@ -512,7 +512,7 @@ fn run_table(args: &Args, code_space: CodeSpace) -> Result<()> {
 
     let common_path = args.common_charset.clone().or_else(|| {
         (code_space == CodeSpace::Wubi98)
-            .then(|| PathBuf::from("../data/wubi/charset/GB18030-27533.txt"))
+            .then(|| PathBuf::from("../auritype-corpus/wubi/charset/GB18030-27533.txt"))
     });
     let common = match common_path {
         Some(ref path) => {
@@ -528,7 +528,7 @@ fn run_table(args: &Args, code_space: CodeSpace) -> Result<()> {
         Some(
             args.freq_source
                 .clone()
-                .unwrap_or_else(|| PathBuf::from("../data/wubi/wubi86.chars.dict.yaml")),
+                .unwrap_or_else(|| PathBuf::from("../auritype-corpus/wubi/wubi86.chars.dict.yaml")),
         )
     } else {
         None
