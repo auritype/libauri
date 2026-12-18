@@ -12,6 +12,11 @@ and **zero large binary blobs** in Git.
 | [`auritype/auritype-data`](https://github.com/auritype/auritype-data) | Static lexicons (`.alx` / `.alx.zst`), 4M rerank model, mirrorable `data-manifest.json` | CC-BY-4.0 / GPL-3.0 / Unlicense / `LicenseRef-AuriRerank-Model` |
 | [`auritype/ibus-auritype`](https://github.com/auritype/ibus-auritype) | Linux IBus frontend & Wayland/X11 candidate panel | GPL-3.0-only |
 
+Not a repository: the unpublished raw lexicon corpus lives in a maintainer-only
+sibling directory `auritype-corpus/` (see "Regenerating Lexicons from the Raw
+Corpus" in §1). No tooling clones, fetches, or publishes it — only its
+provenance (per-file SHA-256) is recorded publicly in `auritype-data`.
+
 ---
 
 ## 1. Standalone `libauri` Development (Pure Rust, No IBus/GTK/X11 Required)
@@ -54,6 +59,38 @@ or local `file:///...` directories):
 make fetch-lexicons
 bash scripts/gate-lexicon.sh "$PWD/data/lexicons"
 ```
+
+### Regenerating Lexicons from the Raw Corpus (Maintainers Only)
+
+Published `.alx` artifacts are generated from raw sources that are **never
+published**: they live in a private sibling directory `../auritype-corpus/`
+(outside every public repo; override with `CORPUS_ROOT=` / `AURITYPE_CORPUS_SRC=`,
+or pass an explicit `INPUT=`). This section is the public record of that
+directory's expected layout — the data itself is never committed anywhere.
+
+```
+auritype-corpus/
+├── wanxiang/dicts/*.dict.yaml          # rime-wanxiang-data subset (CC-BY-4.0)
+└── wubi/
+    ├── wubi86.chars.dict.yaml          # from rime-frost (GPL-3.0-only)
+    ├── wubi86.words.dict.yaml
+    ├── wubi98.dict.yaml                # from 98wubi-tables (Unlicense)
+    └── charset/GB18030-27533.txt
+```
+
+Which files are included (14 of 19 wanxiang dicts; the rest are excluded via
+`EXCLUDE=`), their upstream URLs, and each file's SHA-256 + size are recorded
+in `build_input` of `auritype-data/data-manifest.json`. Regenerate and compare
+against the published `raw_sha256` to confirm you have the same corpus snapshot:
+
+```bash
+make lexicon-build-pinyin OUT=/tmp/lexicons   # auto-discovers ../auritype-corpus
+make lexicon-build-wubi   OUT=/tmp/lexicons
+```
+
+Without access to the corpus (the normal case for public contributors and CI),
+use the downloaded processed lexicons above instead — `lexicon-build-*` targets
+are maintainer-only and fail with a hint when no corpus is found.
 
 ---
 
