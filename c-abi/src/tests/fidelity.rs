@@ -43,12 +43,14 @@ fn unique_temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
-/// 造一个"有效词典根"：`{root}/pinyin/manifest.json`（解析链只看存在性，空文件即可）。
+/// 造一个"有效词典根"：`{root}/pinyin/{manifest.json, segments/base-1.alx}`
+///（解析链只看存在性，空文件即可）。
 fn make_valid_lexicon_root(tag: &str) -> PathBuf {
     let root = unique_temp_dir(tag);
     let release = root.join("pinyin");
-    std::fs::create_dir_all(&release).unwrap();
+    std::fs::create_dir_all(release.join("segments")).unwrap();
     std::fs::write(release.join("manifest.json"), b"").unwrap();
+    std::fs::write(release.join("segments").join("base-1.alx"), b"").unwrap();
     root
 }
 
@@ -58,8 +60,9 @@ fn make_walk_up_fixture(tag: &str) -> (PathBuf, PathBuf) {
     let top = unique_temp_dir(tag);
     let root = top.join("data").join("lexicons");
     let release = root.join("pinyin");
-    std::fs::create_dir_all(&release).unwrap();
+    std::fs::create_dir_all(release.join("segments")).unwrap();
     std::fs::write(release.join("manifest.json"), b"").unwrap();
+    std::fs::write(release.join("segments").join("base-1.alx"), b"").unwrap();
     let walk_start = top.join("deep").join("nested");
     std::fs::create_dir_all(&walk_start).unwrap();
     (walk_start, root)
@@ -113,6 +116,37 @@ fn resolve_walk_up_finds_data_lexicons() {
 fn resolve_walk_up_missing_is_missing() {
     let walk = unique_temp_dir("walk-miss");
     let res = resolve_lexicon_root_inner(Err(std::env::VarError::NotPresent), &walk, "");
+    assert!(matches!(res, LexiconResolution::Missing));
+}
+
+#[test]
+fn resolve_walk_up_finds_sibling_auritype_data() {
+    // 工作区布局：{top}/auritype-data/lexicons 为同级数据仓暂存区，
+    // 探测起点在另一前端仓深处，最终应在工作区根命中同级数据仓。
+    let top = unique_temp_dir("walk-sibling");
+    let root = top.join("auritype-data").join("lexicons");
+    let release = root.join("pinyin");
+    std::fs::create_dir_all(release.join("segments")).unwrap();
+    std::fs::write(release.join("manifest.json"), b"").unwrap();
+    std::fs::write(release.join("segments").join("base-1.alx"), b"").unwrap();
+    let walk_start = top.join("ibus-auritype").join("deep").join("nested");
+    std::fs::create_dir_all(&walk_start).unwrap();
+    let res = resolve_lexicon_root_inner(Err(std::env::VarError::NotPresent), &walk_start, "");
+    match res {
+        LexiconResolution::Found(p) => assert_eq!(p, root),
+        other => panic!("期望 Found(同级 auritype-data)，got {other:?}"),
+    }
+}
+
+#[test]
+fn resolve_manifest_only_root_is_not_found() {
+    // 新鲜克隆的 auritype-data：只有追踪的 manifest.json、无拉取后的段文件，
+    // 不得当作有效词库根（会延迟到加载时才失败）。
+    let top = unique_temp_dir("manifest-only");
+    let release = top.join("data").join("lexicons").join("pinyin");
+    std::fs::create_dir_all(&release).unwrap();
+    std::fs::write(release.join("manifest.json"), b"").unwrap();
+    let res = resolve_lexicon_root_inner(Err(std::env::VarError::NotPresent), &top, "");
     assert!(matches!(res, LexiconResolution::Missing));
 }
 

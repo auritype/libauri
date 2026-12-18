@@ -16,7 +16,7 @@ use crate::composition::profile_registry;
 /// 词典根解析结果（`load_lexicons_from_config` 与守卫测试 / 哨兵共用）。
 #[derive(Debug)]
 pub(crate) enum LexiconResolution {
-    /// 解析到有效词典根（`pinyin/manifest.json` 存在，即 AURILEX 发布根）。
+    /// 解析到有效词典根（`pinyin/manifest.json` 与 `segments/base-1.alx` 存在，即 AURILEX 发布根）。
     Found(std::path::PathBuf),
     /// `AURI_LEXICON_ROOT=""` 显式禁用（唯一冒烟入口，见 `make test-fast`）。
     Disabled,
@@ -25,14 +25,19 @@ pub(crate) enum LexiconResolution {
 }
 
 /// `root` 是否为有效词典根：镜像 `load_lexicons` 的接受条件（`pinyin/` 是 AURILEX 发布根）。
-/// A lexicon root is valid for a code space when that directory has `manifest.json`.
+/// A lexicon root is valid for a code space when it has both `manifest.json`
+/// and `segments/base-1.alx`. The segment requirement matters: a fresh
+/// `auritype-data` clone tracks `manifest.json` before any fetch, and picking
+/// such a manifest-only root would only fail later at load time.
 pub(crate) fn lexicon_root_valid_for(root: &std::path::Path, code_space: CodeSpace) -> bool {
-    root.join(code_space.as_str())
-        .join("manifest.json")
-        .is_file()
+    let space = root.join(code_space.as_str());
+    space.join("manifest.json").is_file() && space.join("segments").join("base-1.alx").is_file()
 }
 
-/// 从 `walk_start` 起向上 ≤8 层查找 `{ancestor}/data/lexicons`（仓库 dev 布局）。
+/// 从 `walk_start` 起向上 ≤8 层查找仓库布局的词库根（dev 布局）：本仓
+/// `{ancestor}/data/lexicons`（构建/拉取产物），以及同级 `auritype-data` 仓的
+/// 暂存区 `{ancestor}/../auritype-data/lexicons`（与本仓平级时）或工作区容器
+/// `{ancestor}/auritype-data/lexicons`（cwd 在同级前端仓内时，向上走到工作区根）。
 pub(crate) fn discover_repo_lexicon_root_for(
     walk_start: &std::path::Path,
     code_space: CodeSpace,
@@ -40,9 +45,16 @@ pub(crate) fn discover_repo_lexicon_root_for(
     let mut cur = Some(walk_start.to_path_buf());
     for _ in 0..8 {
         let dir = cur?;
-        let candidate = dir.join("data").join("lexicons");
-        if lexicon_root_valid_for(&candidate, code_space) {
-            return Some(candidate);
+        let candidates = [
+            dir.join("data").join("lexicons"),
+            dir.join("..").join("auritype-data").join("lexicons"),
+            dir.join("auritype-data").join("lexicons"),
+        ];
+        for candidate in candidates {
+            if lexicon_root_valid_for(&candidate, code_space) {
+                // Sibling candidates contain `..`; normalize for stable logs/env.
+                return Some(candidate.canonicalize().unwrap_or(candidate));
+            }
         }
         cur = dir.parent().map(|p| p.to_path_buf());
     }
@@ -53,7 +65,7 @@ pub(crate) fn discover_repo_lexicon_root_for(
 /// 1. env 非空有效 → Found；非空无效 → Missing（**不回落**，显式覆盖为最终裁决：
 ///    写错路径由哨兵置红，而非悄悄换用其他词典）；
 /// 2. env 显式空串 → Disabled；
-/// 3. CWD 向上 ≤8 层 `data/lexicons` → Found；
+/// 3. CWD 向上 ≤8 层 `data/lexicons`（含同级 `auritype-data` 仓暂存区）→ Found；
 /// 4. `configured_root` 非空有效 → Found（config 兜底）；
 /// 5. 否则 Missing。
 pub(crate) fn resolve_lexicon_root_inner(
@@ -123,7 +135,7 @@ pub(crate) fn load_lexicons_from_config(decode: &dyn DecodeService, config_ctx: 
         LexiconResolution::Disabled => {}
         LexiconResolution::Missing => {
             tracing::info!(
-                "未发现词典（AURI_LEXICON_ROOT / 仓库 data/lexicons / config.lexicon_root 均未命中）"
+                "未发现词典（AURI_LEXICON_ROOT / 仓库 data/lexicons（含同级 auritype-data）/ config.lexicon_root 均未命中）"
             );
         }
     }

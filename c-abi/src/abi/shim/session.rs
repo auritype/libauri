@@ -1255,7 +1255,7 @@ mod tests {
 
     /// 词库不可用（无 AURILEX 发布 / 冒烟模式 / 加载失败）时返回 true，用例应 SKIP。
     ///
-    /// `LexiconResolution::Found` 只证明目录形状像词库根（有 `pinyin/manifest.json`）；发布损坏时
+    /// `LexiconResolution::Found` 只证明目录形状像词库根（有 `pinyin/manifest.json` 与段文件）；发布损坏时
     /// `load_lexicons` 返回 Err，候选恒空。故解析命中后再做一次真实探测：临时 session 喂 "nihao"，任一中间态出现**词库候选**即可用
     /// （ni / 你好 是任何拼音词库的最低命中面）。无词库时解码器仍会给「原始拼音兜底
     /// 候选」（text == 当前 preedit，如实测 `nih` → `"nih"`），必须排除。探测会话用完即销毁。
