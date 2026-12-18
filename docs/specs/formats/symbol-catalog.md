@@ -27,8 +27,8 @@ owner: product
 
 质量门禁：合法 UTF-8；不做 NFKC；禁止 NUL/换行/PUA 码位；允许 ZWJ / Variation Selector；同分类内按 surface 精确去重且严守类目语义边界；`symbol_id` 稳定；重复 key/id 拒收。
 
-词表由 `deps/libauri/tools/symbol-pack/import_emoji.py` 从 `curated_catalog.py` 与 `data/emoji/{emoji.toml,emoji-map.txt}` 生成 `symbols.toml`（排除非表情金钱/箭头段与独立肤色/发型修饰组件），然后：
+词表由 `tools/symbol-pack/import_emoji.py` 从 `curated_catalog.py` 与 `data/emoji/{emoji.toml,emoji-map.txt}` 生成 `symbols.toml`（排除非表情金钱/箭头段与独立肤色/发型修饰组件），然后：
 
-`cargo run -p auri-symbol-pack -- --input …/symbols.toml --output deps/libauri/data/symbol/symbol.bin`
+`cargo run -p auri-symbol-pack -- --input …/symbols.toml --output data/symbol/symbol.bin`
 
 正式打包只安装已生成的 `.bin`。

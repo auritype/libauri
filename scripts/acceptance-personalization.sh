@@ -10,7 +10,7 @@
 # 不覆盖（需要真实桌面/root）：
 #   - GDM + XRDP/VNC 同 UID 双会话的真实 IBus engine 进程；
 #   - 不同 UID 的真实隔离（需要创建用户/登录会话）。
-# 这两项的手工步骤见 docs/architecture/personalization-p3-acceptance.md。
+# 这两项需要真实桌面手工验收（IBus engine 进程与多 UID 隔离），不在自动脚本覆盖内。
 set -eu
 
 REPO_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)

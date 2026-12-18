@@ -39,23 +39,24 @@ jobs:
   linux-rpm:
     runs-on: ubuntu-latest
     container:
-      image: fedora:41
+      image: fedora:42
     steps:
       - uses: actions/checkout@v4
-      - name: Install rpmbuild & Rust
+      - name: Install rpmbuild & Rust (rustup; Fedora rustc specs conflict with libauri.map)
         run: |
-          dnf install -y rpm-build gcc pkgconf-pkg-config binutils make rust cargo
-      - name: Build RPMs
+          dnf install -y rpm-build gcc pkgconf-pkg-config binutils make curl rust cargo
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain stable --no-modify-path
+          echo "/root/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Build & verify RPMs
         run: |
-          VER="$(tr -d '[:space:]' < VERSION | cut -d- -f1)"
-          REL="$(tr -d '[:space:]' < VERSION | cut -d- -f2)"
-          AURI_SRC_ROOT="$PWD" rpmbuild -bb packaging/rpm/libauri.spec \
-            --define "_topdir $PWD/dist/rpmbuild" \
-            --define "pkg_version ${VER}" --define "pkg_release ${REL}"
+          export PATH="/root/.cargo/bin:$PATH"
+          bash scripts/build-rpms.sh --native dist
+          bash scripts/verify-rpms.sh dist/rpms
       - uses: actions/upload-artifact@v4
         with:
           name: linux-rpm
-          path: dist/rpmbuild/RPMS/**/*.rpm
+          path: dist/rpms/*.rpm
 
   android-aar:
     runs-on: ubuntu-latest

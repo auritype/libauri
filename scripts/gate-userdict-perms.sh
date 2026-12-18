@@ -65,7 +65,7 @@ if [ -z "${LIB}" ]; then
   done
   echo "== user-data perms gate: 产线 libauri =="
 fi
-[ -n "${LIB}" ] && [ -f "${LIB}" ] || die "找不到 libauri（可用 --lib/--deb 指定；先跑 make -C deps/libauri build）"
+[ -n "${LIB}" ] && [ -f "${LIB}" ] || die "找不到 libauri（可用 --lib/--deb 指定；先跑 make build）"
 echo "  lib: ${LIB}"
 
 command -v python3 >/dev/null 2>&1 || die "需要 python3 驱动 ctypes 探针"

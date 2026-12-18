@@ -18,8 +18,8 @@ owner: platform
 > 本文档定义 AuriType 输入法系统 的 Runtime 与平台适配器之间的 C-ABI 接口规范。涵盖类型系统、内存模型、并发模型、错误处理、版本策略等全部跨 FFI 边界契约。
 > 实现过程中注意：C ABI 二进制兼容性、内存布局隐式填充、跨语言 FFI 边界安全及类型完备性。
 > 跨平台语义合约：`docs/specs/contracts/platform-semantic.md`；本文只对二进制布局、导出签名、枚举编码与兼容机制具有权威性。
-> **C-ABI 头文件**：`deps/libauri/c-abi/include/auri.h`。
-> **Rust 侧 ABI 定义**：`deps/libauri/c-abi/src/abi/mod.rs`。
+> **C-ABI 头文件**：`c-abi/include/auri.h`。
+> **Rust 侧 ABI 定义**：`c-abi/src/abi/mod.rs`。
 > **导出符号**：一律 `auri_`* / `AURI_*`。规范正文不得再使用 `ime_*` / `IME_*` 作为类型、宏或入口名。
 
 ---

@@ -38,7 +38,10 @@ make verify-debs    # Verify layout, symbol whitelist, GLIBC ceiling, no-cloud, 
 ## Full Lexicon Regression Gate
 
 Large `.alx` lexicons are never committed to Git. Fetch them from `auritype/auritype-data`
-(or a local/intranet mirror via `AURI_DATA_MIRROR`):
+(or a local/intranet mirror via `AURI_DATA_MIRROR` / the unified flat `AURI_MIRROR`
+directory — see `auritype-data`'s `make export-mirror`). On a multi-repo machine,
+lexicons already fetched into the sibling `auritype-data` checkout (or installed
+under `/usr/share/auritype/lexicons`) are reused instead of downloaded again:
 
 ```bash
 make fetch-lexicons

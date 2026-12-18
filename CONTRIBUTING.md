@@ -85,10 +85,25 @@ ibus restart            # run from a plain terminal (not an IDE shell)
 ## 4. Packaging, Mirrors & Air-Gapped Builds
 
 ```bash
+make fetch              # Download real lexicons (shared ~/.cache/auritype cache) + all Cargo crates
 make debs               # Build libauri1, libauri-dev, libauri-common, personalizationd, cloud-helper
 make verify-debs        # Verify layout, symbol whitelist (auri_* only), GLIBC ceiling, no-cloud, perms, pkg-config
 make vendored-tarball   # Produce 100% air-gapped libauri-X.Y.Z-vendored.tar.xz
 ```
+
+Mirrors & cache: set `AURI_MIRROR` once — the preferred layout is one flat
+directory/URL holding every asset by basename (build one with
+`make -C ../auritype-data export-mirror`); the org layout
+`<AURI_MIRROR>/auritype-data/releases/download/<tag>/…` is tried as a
+fallback — or override `AURI_DATA_MIRROR` directly. Verified lexicon blobs
+are cached by SHA-256 under `${AURI_CACHE_DIR:-~/.cache/auritype}/sha256/`
+and shared with the `auritype-data` fetcher, so the same `.alx` is
+downloaded only once. On a multi-repo machine `make fetch-lexicons` also
+reuses (hardlinks) lexicons already fetched into the sibling
+`../auritype-data/downloaded/` tree or installed under
+`/usr/share/auritype/lexicons` instead of downloading a second copy
+(`AURI_NO_LEXICON_REUSE=1` forces a fresh fetch), and `make test` falls back
+to those locations via `AURI_LEXICON_ROOT` when `data/lexicons` is absent.
 
 ## 5. PR Checklist
 

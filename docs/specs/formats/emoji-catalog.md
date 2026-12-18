@@ -17,9 +17,9 @@ owner: product
 | version | `1` |
 | 字节序 | little-endian |
 
-用于 `deps/libauri/data/emoji/emoji.bin`。外部 `emoji.toml` 由
-`deps/libauri/tools/emoji-pack` 编译；runtime 只校验/读取。schema 示例见
-`deps/libauri/tools/emoji-pack/examples/emoji.toml`。
+用于 `data/emoji/emoji.bin`。外部 `emoji.toml` 由
+`tools/emoji-pack` 编译；runtime 只校验/读取。schema 示例见
+`tools/emoji-pack/examples/emoji.toml`。
 
 ## Header (64 B)
 

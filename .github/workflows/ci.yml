@@ -18,6 +18,8 @@ jobs:
             build-essential debhelper dpkg-dev pkg-config binutils python3
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Version gate (VERSION <-> changelog)
+        run: bash scripts/check-version.sh
       - name: Workspace tests (synthetic fixtures)
         run: cargo test --workspace --locked
       - name: Cross-platform no-uds-ipc compile check

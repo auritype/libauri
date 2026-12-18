@@ -264,7 +264,12 @@ pub fn resolve_code_space_dir(
 /// Pinyin lexicon for tests and benches.
 ///
 /// 1. `AURI_LEXICON_ROOT` → `{root}/pinyin` (an explicit empty value disables lookup).
-/// 2. Workspace-relative `../../data/lexicons/pinyin`.
+/// 2. Workspace-relative `../../data/lexicons/pinyin` (`scripts/fetch-lexicons.sh` output).
+/// 3. Sibling `auritype-data` checkout's fetched lexicons
+///    (`../../../auritype-data/downloaded/lexicons` from a crate dir, or
+///    `../auritype-data/downloaded/lexicons` from the workspace root) —
+///    so a multi-repo development machine downloads each lexicon once.
+/// 4. Installed system tree `/usr/share/auritype/lexicons`.
 ///
 /// Returns a release root containing `manifest.json`, or `None`.
 pub fn resolve_pinyin_dict_path() -> Option<PathBuf> {
@@ -276,7 +281,17 @@ pub fn resolve_pinyin_dict_path() -> Option<PathBuf> {
             return Some(path);
         }
     }
-    resolve_code_space_dir("../../data/lexicons", CodeSpace::Pinyin)
+    for root in [
+        "../../data/lexicons",
+        "../../../auritype-data/downloaded/lexicons",
+        "../auritype-data/downloaded/lexicons",
+        "/usr/share/auritype/lexicons",
+    ] {
+        if let Some(path) = resolve_code_space_dir(root, CodeSpace::Pinyin) {
+            return Some(path);
+        }
+    }
+    None
 }
 
 pub fn is_release_root(path: &Path) -> bool {

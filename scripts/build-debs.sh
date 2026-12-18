@@ -21,6 +21,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+bash "${ROOT}/scripts/check-version.sh"
+
 OUT_DIR="${OUT_DIR:-${ROOT}/dist/packages}"
 mkdir -p "${OUT_DIR}"
 

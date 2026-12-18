@@ -1,5 +1,9 @@
 %global debug_package %{nil}
 
+%if %{undefined _userunitdir}
+%global _userunitdir %{_prefix}/lib/systemd/user
+%endif
+
 Name:           libauri
 Version:        %{?pkg_version}%{!?pkg_version:2.1.0}
 Release:        %{?pkg_release}%{!?pkg_release:1}%{?dist}

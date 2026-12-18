@@ -6,14 +6,21 @@ SHELL := /bin/bash
 # ---------------------------------------------------------------------------
 PREFIX        ?= /usr
 
-# 自动获取 Debian/Ubuntu 的 Multiarch 目录名
+# Debian/Ubuntu：dpkg multiarch。没有 dpkg 的 RPM 系统（Fedora / openEuler）
+# 把 64 位库放在 $(PREFIX)/lib64。开发安装与 .deb / .rpm 落到同一组路径。
 DEB_HOST_MULTIARCH ?= $(shell dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null)
 
 ifneq ($(DEB_HOST_MULTIARCH),)
     LIBDIR    ?= $(PREFIX)/lib/$(DEB_HOST_MULTIARCH)
+else ifneq ($(wildcard $(PREFIX)/lib64),)
+    LIBDIR    ?= $(PREFIX)/lib64
 else
     LIBDIR    ?= $(PREFIX)/lib
 endif
+
+LIBEXEC           ?= $(PREFIX)/libexec
+DATADIR           ?= $(PREFIX)/share/auritype
+SYSTEMD_USER_DIR  ?= $(PREFIX)/lib/systemd/user
 
 # ---------------------------------------------------------------------------
 # Rust 构建参数
@@ -26,7 +33,9 @@ CARGO_MANIFEST := $(RUNTIME_DIR)/Cargo.toml
 
 BUILD_ROOT    := $(CURDIR)/target
 ARCH_DIR      := $(if $(DEB_HOST_MULTIARCH),$(DEB_HOST_MULTIARCH),$(shell uname -m)-linux-gnu)
-CARGO_TARGET_DIR ?= $(BUILD_ROOT)/$(ARCH_DIR)
+# 用 = 而不是 ?=：命令行仍可覆盖（debian/rules 会传入），
+# 但忽略环境里残留的 CARGO_TARGET_DIR（IDE / 沙箱会把它指走）。
+CARGO_TARGET_DIR = $(BUILD_ROOT)/$(ARCH_DIR)
 CARGO_HOME    ?= $(HOME)/.cargo
 
 # Release 带调试符号，方便 gdb / rust-gdb。
@@ -86,16 +95,19 @@ help:
 	@echo "                default OUT=data/lexicons"
 	@echo "  lexicon-audit Verify + audit OUT/pinyin (SHA-256, code order, readings)"
 	@echo "  gate-lexicon  Full release gate on OUT (scripts/gate-lexicon.sh)"
-	@echo "  install       Install .so + soname symlink + header to \$$PREFIX（**开发路径**，保留调试符号；发布请用 deb）"
+	@echo "  install       Install lib, daemon, units, and common data to \$$PREFIX（开发路径，deb/rpm 通用）"
 	@echo "  uninstall     Remove files installed by 'make install'（不随 clean/distclean）"
 	@echo "  reload        Reinstall and refresh ldconfig cache"
 	@echo "  check-soname  Verify DT_SONAME of built library"
 	@echo "  cloud-helper  Build optional auritype-cloud-helper (package auri-cloud-helper, ADR-0019)"
+	@echo "  fetch           Download lexicons + Cargo crates (shared cache, mirror-aware;"
+	@echo "                reuses sibling auritype-data/system lexicons when present)"
 	@echo "  check-no-cloud Gate: libauri has no cloud/network/secret-service deps (ADR-0019)"
 	@echo "  clean         Remove cargo build dir（runtime/target only）"
 	@echo "  distclean     同 clean（无 configure 产物；不卸载）"
 	@echo ""
-	@echo "仓库级 clean/产物：make -C .. clean|distclean|debs|verify-debs"
+	@echo "  debs/rpms       打 Debian/RPM 分包到 dist/packages、dist/rpms"
+	@echo "  check-version   Verify VERSION <-> packaging/debian/changelog"
 
 # ---------------------------------------------------------------------------
 # 构建规则
@@ -177,11 +189,23 @@ check:
 #   必须 --test-threads=1（解除方案见 BACKLOG）。
 # - 词典全保真：默认走仓库 data/lexicons（进程级缓存，每进程首加载 ~6s）；
 #   test-fast 用 AURI_LEXICON_ROOT= 显式空串禁用（冒烟，秒级）。
+# - 本仓 data/lexicons 缺失时自动复用本机已有词库（同级 auritype-data 的
+#   downloaded/lexicons，或系统 /usr/share/auritype/lexicons），开发机只
+#   下载一份；显式设置的 AURI_LEXICON_ROOT（含空串）不被覆盖。
 # - unset CARGO_TARGET_DIR/CARGO_HOME：复用普通 cargo test 的 ./target 与
 #   ~/.cargo 缓存（仅测试目标如此，避免为测试另建一套编译树）。
 test:
-	unset CARGO_TARGET_DIR CARGO_HOME; $(CARGO) test --workspace --exclude auri --exclude auri-decoder
-	unset CARGO_TARGET_DIR CARGO_HOME; $(CARGO) test -p auri -p auri-decoder -- --test-threads=1
+	@if [ -z "$${AURI_LEXICON_ROOT+x}" ] && [ ! -f "$(CURDIR)/data/lexicons/pinyin/manifest.json" ]; then \
+	  for d in "$(CURDIR)/../auritype-data/downloaded/lexicons" "/usr/share/auritype/lexicons"; do \
+	    if [ -f "$$d/pinyin/manifest.json" ]; then \
+	      echo "== lexicons: reuse $$d (run 'make fetch-lexicons' to copy into data/lexicons) =="; \
+	      export AURI_LEXICON_ROOT="$$d"; break; \
+	    fi; \
+	  done; \
+	fi; \
+	unset CARGO_TARGET_DIR CARGO_HOME; \
+	$(CARGO) test --workspace --exclude auri --exclude auri-decoder && \
+	$(CARGO) test -p auri -p auri-decoder -- --test-threads=1
 
 test-fast:
 	unset CARGO_TARGET_DIR CARGO_HOME; AURI_LEXICON_ROOT= $(CARGO) test --workspace --exclude auri --exclude auri-decoder
@@ -200,19 +224,15 @@ test-fast:
 # 产品语料不在 libauri 树内。未传 INPUT 时用仓内夹具目录（可为空，目标会失败并提示）。
 # 拼音与五笔各用自己的 INPUT：一个目录只服务正在跑的那个目标。
 INPUT   ?= $(CURDIR)/data/fixtures/dicts
-OUT     ?= ../dist/lexicon
 # 排除项：非拼音码（简拼/T9）、中英混输、错音表、方言 —— 与规范 §7 的纳入清单互补
 EXCLUDE ?= abbrev,t9_abbrev,mixed,cuoyin,fangyan
 # lexicon-* 配方 unset 掉 multiarch CARGO_TARGET_DIR，cargo 写入 $(BUILD_ROOT)/release。
 CONVERT_BIN := $(BUILD_ROOT)/release/auritype-convert
 DEV_LEXICON := $(CURDIR)/data/lexicons
+OUT     ?= $(DEV_LEXICON)
 
-# 产品仓脚本。旧检出 libauri 在 runtime/（../scripts）；submodule 在 deps/libauri（../../scripts）。
-ifneq ($(wildcard $(CURDIR)/../scripts/gate-lexicon.sh),)
-PRODUCT_SCRIPTS := $(CURDIR)/../scripts
-else
-PRODUCT_SCRIPTS := $(CURDIR)/../../scripts
-endif
+# 脚本就在本仓 scripts/。
+PRODUCT_SCRIPTS := $(CURDIR)/scripts
 
 # 五笔语料目录就是 INPUT（与拼音同一变量、各跑各的目录）。
 # 需要：wubi86.chars.dict.yaml、wubi86.words.dict.yaml、wubi98.dict.yaml、charset/GB18030-27533.txt
@@ -298,21 +318,38 @@ check-soname: build
 # 安装（本地调试，需要写权限，通常 sudo）
 # ---------------------------------------------------------------------------
 install:
+	@if [ "$$(id -u)" -ne 0 ] && [ -z "$(DESTDIR)" ]; then \
+		echo "ERROR: run 'make build' as yourself, then 'sudo make install'" >&2; \
+		exit 1; \
+	fi
+	@test -f "$(LIB_PATH)" || { echo "ERROR: missing $(LIB_PATH); run make build first" >&2; exit 1; }
+	@test -x "$(PERSONALIZATIOND_BIN)" || { echo "ERROR: missing $(PERSONALIZATIOND_BIN); run make build first" >&2; exit 1; }
 	install -d "$(DESTDIR)$(LIBDIR)"
 	install -m 644 "$(LIB_PATH)" "$(DESTDIR)$(LIBDIR)/$(LIB_SONAME)"
-	ln -sf "$(LIB_SONAME)" "$(DESTDIR)$(LIBDIR)/$(LIB_NAME)"
+	ln -sfn "$(LIB_SONAME)" "$(DESTDIR)$(LIBDIR)/$(LIB_NAME)"
 	install -d "$(DESTDIR)$(AURI_INCLUDE_DIR)"
 	install -m 644 "$(AURI_HEADER)" "$(DESTDIR)$(AURI_INCLUDE_DIR)/auri.h"
 	install -D -m 755 "$(PERSONALIZATIOND_BIN)" \
-		"$(DESTDIR)/usr/libexec/auritype-personalizationd"
-	install -D -m 644 \
-		$(PRODUCT_SCRIPTS)/../bridge/data/systemd/user/auritype-personalization.service \
-		"$(DESTDIR)/usr/lib/systemd/user/auritype-personalization.service"
+		"$(DESTDIR)$(LIBEXEC)/auritype-personalizationd"
+	install -D -m 644 packaging/systemd/auritype-personalization.service \
+		"$(DESTDIR)$(SYSTEMD_USER_DIR)/auritype-personalization.service"
+	install -D -m 644 packaging/systemd/auritype-personalization.socket \
+		"$(DESTDIR)$(SYSTEMD_USER_DIR)/auritype-personalization.socket"
+	install -D -m 644 data/config/config.toml \
+		"$(DESTDIR)$(DATADIR)/config/config.toml"
 	install -D -m 644 data/emoji/emoji.bin \
-		"$(DESTDIR)/usr/share/auritype/emoji/emoji.bin"
+		"$(DESTDIR)$(DATADIR)/emoji/emoji.bin"
 	install -D -m 644 data/symbol/symbol.bin \
-		"$(DESTDIR)/usr/share/auritype/symbol/symbol.bin"
-	@echo "Installed to $(DESTDIR)$(LIBDIR)/$(LIB_SONAME)"
+		"$(DESTDIR)$(DATADIR)/symbol/symbol.bin"
+	install -D -m 644 data/models/channel-cost-v1.txt \
+		"$(DESTDIR)$(DATADIR)/models/channel-cost-v1.txt"
+	@if [ -z "$(DESTDIR)" ]; then ldconfig; fi
+	@if [ -z "$(DESTDIR)" ] && [ -n "$${SUDO_USER:-}" ] && command -v systemctl >/dev/null 2>&1; then \
+		uid=$$(id -u "$$SUDO_USER"); \
+		sudo -u "$$SUDO_USER" XDG_RUNTIME_DIR="/run/user/$$uid" \
+			systemctl --user enable --now auritype-personalization.socket >/dev/null 2>&1 || true; \
+	fi
+	@echo "Installed libauri to $(DESTDIR)$(LIBDIR)/$(LIB_SONAME)"
 
 reload: install
 	ldconfig
@@ -323,10 +360,14 @@ uninstall:
 	rm -f "$(DESTDIR)$(LIBDIR)/$(LIB_SONAME)"
 	rm -f "$(DESTDIR)$(LIBDIR)/$(LIB_NAME)"
 	rm -f "$(DESTDIR)$(AURI_INCLUDE_DIR)/auri.h"
-	rm -f "$(DESTDIR)/usr/libexec/auritype-personalizationd"
-	rm -f "$(DESTDIR)/usr/lib/systemd/user/auritype-personalization.service"
-	rm -f "$(DESTDIR)/usr/share/auritype/emoji/emoji.bin"
-	rm -f "$(DESTDIR)/usr/share/auritype/symbol/symbol.bin"
+	rm -f "$(DESTDIR)$(LIBEXEC)/auritype-personalizationd"
+	rm -f "$(DESTDIR)$(SYSTEMD_USER_DIR)/auritype-personalization.service"
+	rm -f "$(DESTDIR)$(SYSTEMD_USER_DIR)/auritype-personalization.socket"
+	rm -f "$(DESTDIR)$(DATADIR)/config/config.toml"
+	rm -f "$(DESTDIR)$(DATADIR)/emoji/emoji.bin"
+	rm -f "$(DESTDIR)$(DATADIR)/symbol/symbol.bin"
+	rm -f "$(DESTDIR)$(DATADIR)/models/channel-cost-v1.txt"
+	@if [ -z "$(DESTDIR)" ]; then ldconfig || true; fi
 	@echo "Uninstalled"
 
 clean:
@@ -335,46 +376,28 @@ clean:
 # 与 GNU 惯例一致：distclean 不承担 uninstall。
 distclean: clean
 
-# ---------------------------------------------------------------------------
-# V8 M2–M6：里程碑 --quick 仍可用；需夹具的 *-check 已退役（夹具已清盘）。
-# 段级回归请用下方 m7-*（共用 $(DEV_LEXICON)）。
-# ---------------------------------------------------------------------------
-.PHONY: m2-quick m3-quick m4-quick m5-quick m6-quick
-m2-quick:
-	../scripts/v8-m2-check.sh --quick
-m3-quick:
-	../scripts/v8-m3-check.sh --quick
-m4-quick:
-	../scripts/v8-m4-check.sh --quick
-m5-quick:
-	../scripts/v8-m5-check.sh --quick
-m6-quick:
-	../scripts/v8-m6-check.sh --quick
+.PHONY: fetch fetch-lexicons debs verify-debs rpms verify-rpms vendored-tarball check-abi check-version
+# One-shot asset fetch: real lexicons (shared cache) + all Cargo crates.
+fetch: fetch-lexicons
+	$(CARGO) fetch --locked --manifest-path "$(CARGO_MANIFEST)"
 
-# V8 M7 回归门禁（共用 runtime/data/lexicons，不另建词库）
-# 见 docs/governance/rfc/v8-m7-release.md；清扫：make m7-clean
-.PHONY: m7-quick m7-gate m7-ci4 m7-clean
-m7-quick:
-	../scripts/v8-m7-gate.sh --quick
-
-m7-gate:
-	../scripts/v8-m7-gate.sh --ci4 --lexicon-root $(DEV_LEXICON)
-
-m7-ci4:
-	../scripts/v8-m7-ci4-build.sh
-
-m7-clean:
-	../scripts/v8-m7-clean.sh
-
-.PHONY: fetch-lexicons debs verify-debs vendored-tarball check-abi
 fetch-lexicons:
 	bash "$(CURDIR)/scripts/fetch-lexicons.sh"
 
-debs:
+check-version:
+	bash "$(CURDIR)/scripts/check-version.sh"
+
+debs: check-version
 	bash "$(CURDIR)/scripts/build-debs.sh" --profile="$(or $(PROFILE),release)"
 
 verify-debs:
 	bash "$(CURDIR)/scripts/verify-debs.sh"
+
+rpms: check-version
+	bash "$(CURDIR)/scripts/build-rpms.sh"
+
+verify-rpms:
+	bash "$(CURDIR)/scripts/verify-rpms.sh"
 
 vendored-tarball:
 	bash "$(CURDIR)/scripts/make-vendored-tarball.sh"

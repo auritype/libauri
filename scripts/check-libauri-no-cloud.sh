@@ -6,7 +6,7 @@
 #
 # 1. cargo tree -p auri -e normal：依赖图中出现 reqwest|hyper|rustls|native-tls|tokio|
 #    secret-service|auri-cloud-ai（含 hyper-util、tokio-rustls 等同前缀 crate）即失败。
-# 2. 若存在 libauri.so（--lib 指定，或 deps/libauri/target/**/release/libauri.so，或已装系统库），
+# 2. 若存在 libauri.so（--lib 指定，或 target/**/release/libauri.so，或已装系统库），
 #    再对 nm -D / strings 做符号黑名单；DT_NEEDED 看不见静态链入，所以只作多层审计之一。
 #    --no-lib 只跑 cargo tree。找不到 .so 时跳过第 2 步（不算失败）。
 set -euo pipefail
@@ -60,7 +60,7 @@ hits="$( { nm -D --defined-only "${LIB}" 2>/dev/null; strings -a "${LIB}"; } \
           | grep -E "${SYM_RE}" | sort -u | head -20 || true)"
 if [ -n "${hits}" ]; then
   printf '%s\n' "${hits}" >&2
-  die "${LIB} 含云端协议栈符号（可能是旧产物；重编：make -C deps/libauri build）"
+  die "${LIB} 含云端协议栈符号（可能是旧产物；重编：make build）"
 fi
 ok "nm/strings 无云端协议栈符号"
 echo

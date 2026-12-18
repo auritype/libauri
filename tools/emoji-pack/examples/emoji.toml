@@ -2,7 +2,7 @@
 # intentionally NOT committed to the libauri/runtime tree.
 #
 # Edit an external source with this schema, then build:
-#   cargo run --manifest-path runtime/Cargo.toml -p auri-emoji-pack -- \
+#   cargo run --manifest-path Cargo.toml -p auri-emoji-pack -- \
 #     --input /path/to/emoji.toml --output runtime/data/emoji/emoji.bin
 #
 # Or from the product repo:
