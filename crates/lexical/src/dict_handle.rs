@@ -258,11 +258,15 @@ pub fn resolve_code_space_dir(root: impl AsRef<Path>, code_space: CodeSpace) -> 
 ///
 /// 1. `AURI_LEXICON_ROOT` → `{root}/pinyin` (an explicit empty value disables lookup).
 /// 2. Workspace-relative `../../data/lexicons/pinyin` (`scripts/fetch-lexicons.sh` output).
-/// 3. Sibling `auritype-data` checkout's fetched lexicons
-///    (`../../../auritype-data/downloaded/lexicons` from a crate dir, or
-///    `../auritype-data/downloaded/lexicons` from the workspace root) —
+/// 3. Sibling `auritype-data` checkout's lexicons
+///    (`../../../auritype-data/lexicons` from a crate dir, or
+///    `../auritype-data/lexicons` from the workspace root) —
 ///    so a multi-repo development machine downloads each lexicon once.
 /// 4. Installed system tree `/usr/share/auritype/lexicons`.
+///
+/// Auto-discovered fallback roots require `segments/base-1.alx` alongside
+/// `manifest.json`, because `auritype-data/lexicons/*/manifest.json` is
+/// tracked in Git even before `make fetch` downloads the `.alx` blobs.
 ///
 /// Returns a release root containing `manifest.json`, or `None`.
 pub fn resolve_pinyin_dict_path() -> Option<PathBuf> {
@@ -276,12 +280,14 @@ pub fn resolve_pinyin_dict_path() -> Option<PathBuf> {
     }
     for root in [
         "../../data/lexicons",
-        "../../../auritype-data/downloaded/lexicons",
-        "../auritype-data/downloaded/lexicons",
+        "../../../auritype-data/lexicons",
+        "../auritype-data/lexicons",
         "/usr/share/auritype/lexicons",
     ] {
         if let Some(path) = resolve_code_space_dir(root, CodeSpace::Pinyin) {
-            return Some(path);
+            if path.join("segments/base-1.alx").is_file() {
+                return Some(path);
+            }
         }
     }
     None

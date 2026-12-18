@@ -25,8 +25,8 @@
 #                      auritype-data; scripts/check-version.sh verifies).
 #   AURI_SKIP_FETCH=1  Skip download if segments already exist and pass SHA-256
 #   AURI_NO_LEXICON_REUSE=1  Do not hardlink lexicons already present in a
-#                      sibling auritype-data checkout (../auritype-data/
-#                      downloaded/lexicons, or $AURITYPE_DATA_SRC) or in
+#                      sibling auritype-data checkout (../auritype-data/lexicons,
+#                      or $AURITYPE_DATA_SRC/lexicons) or in
 #                      /usr/share/auritype/lexicons; always fetch into --out.
 #                      Manifests likewise prefer the sibling checkout's
 #                      tracked lexicons/<space>/manifest.json.
@@ -164,8 +164,8 @@ reuse_local_lexicons() {
   [ "${AURI_NO_LEXICON_REUSE:-0}" = "1" ] && return 0
   local cand space src_man src_seg linked_any=0
   local -a roots=()
-  [ -n "${AURITYPE_DATA_SRC:-}" ] && roots+=("${AURITYPE_DATA_SRC}/downloaded/lexicons")
-  roots+=("${ROOT}/../auritype-data/downloaded/lexicons" "/usr/share/auritype/lexicons")
+  [ -n "${AURITYPE_DATA_SRC:-}" ] && roots+=("${AURITYPE_DATA_SRC}/lexicons")
+  roots+=("${ROOT}/../auritype-data/lexicons" "/usr/share/auritype/lexicons")
   for cand in "${roots[@]}"; do
     [ -d "${cand}" ] || continue
     for space in pinyin wubi86 wubi98; do

@@ -110,7 +110,7 @@ are cached by SHA-256 under `${AURI_CACHE_DIR:-~/.cache/auritype}/sha256/`
 and shared with the `auritype-data` fetcher, so the same `.alx` is
 downloaded only once. On a multi-repo machine `make fetch-lexicons` also
 reuses (hardlinks) lexicons already fetched into the sibling
-`../auritype-data/downloaded/` tree or installed under
+`../auritype-data/lexicons/` tree or installed under
 `/usr/share/auritype/lexicons` instead of downloading a second copy
 (`AURI_NO_LEXICON_REUSE=1` forces a fresh fetch), and `make test` falls back
 to those locations via `AURI_LEXICON_ROOT` when `data/lexicons` is absent.

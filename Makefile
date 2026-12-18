@@ -193,14 +193,14 @@ check:
 # - 词典全保真：默认走仓库 data/lexicons（进程级缓存，每进程首加载 ~6s）；
 #   test-fast 用 AURI_LEXICON_ROOT= 显式空串禁用（冒烟，秒级）。
 # - 本仓 data/lexicons 缺失时自动复用本机已有词库（同级 auritype-data 的
-#   downloaded/lexicons，或系统 /usr/share/auritype/lexicons），开发机只
+#   lexicons/，或系统 /usr/share/auritype/lexicons），开发机只
 #   下载一份；显式设置的 AURI_LEXICON_ROOT（含空串）不被覆盖。
 # - unset CARGO_HOME：复用 ~/.cargo 缓存（避免沙箱/IDE 残留值指偏）；
 #   CARGO_TARGET_DIR 与 make build 共用 ./target 默认值，无需再 unset。
 test:
-	@if [ -z "$${AURI_LEXICON_ROOT+x}" ] && [ ! -f "$(CURDIR)/data/lexicons/pinyin/manifest.json" ]; then \
-	  for d in "$(CURDIR)/../auritype-data/downloaded/lexicons" "/usr/share/auritype/lexicons"; do \
-	    if [ -f "$$d/pinyin/manifest.json" ]; then \
+	@if [ -z "$${AURI_LEXICON_ROOT+x}" ] && [ ! -f "$(CURDIR)/data/lexicons/pinyin/segments/base-1.alx" ]; then \
+	  for d in "$(CURDIR)/../auritype-data/lexicons" "/usr/share/auritype/lexicons"; do \
+	    if [ -f "$$d/pinyin/manifest.json" ] && [ -f "$$d/pinyin/segments/base-1.alx" ]; then \
 	      echo "== lexicons: reuse $$d (run 'make fetch-lexicons' to copy into data/lexicons) =="; \
 	      export AURI_LEXICON_ROOT="$$d"; break; \
 	    fi; \
