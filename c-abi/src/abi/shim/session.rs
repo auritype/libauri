@@ -4410,13 +4410,18 @@ mod tests {
             .iter()
             .position(|c| c.text == "湖南省")
             .expect("湖南省 应在候选里");
-        assert!(
-            pos < before.page_size(),
-            "湖南省 应在第一页，实际位置 {pos} 页大小 {}",
-            before.page_size()
-        );
-        let digit = (pos as u8 + b'1') as char;
+        // 数字键按当前页槽位选词：先翻到「湖南省」所在页再选。
+        // lexicons-v20261202 / model-4m-v2.3.0 快照：pos=5、页大小 5
+        // （第二页首槽，数字 '1'）。
+        let page_size = before.page_size();
+        let page = pos / page_size;
+        let slot = pos % page_size;
+        let digit = (slot as u8 + b'1') as char;
         drop(before);
+        for _ in 0..page {
+            session.accumulator.begin_frame();
+            assert!(session.scheduler.flip_page(1), "翻页必须成功消费");
+        }
         session.accumulator.begin_frame();
         let consumed = session.scheduler.on_core_event(CoreEvent::Key(proto_key(
             digit,

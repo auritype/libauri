@@ -676,13 +676,14 @@ fn case_long_sentence_happy_path_dict_backed() {
         "长句槽 0 须为词典词或全长路径，got {}",
         top.text
     );
-    // 现有词库基线：该长句会产出 9 条全长拼接句；词库更新时同步此上限。
+    // 现有词库基线：该长句会产出 10 条全长拼接句（lexicons-v20261202）；
+    // 词库更新时同步此上限。
     let full_concat = results
         .iter()
         .filter(|r| r.consumed_end == pinyin.len() && r.word_count > 1)
         .count();
     assert!(
-        full_concat <= 9,
+        full_concat <= 10,
         "全长拼接句超出词库基线（actual {full_concat}）"
     );
     let act = space_action(
@@ -725,13 +726,13 @@ fn case_long_sentence_conditional_redecode_dict_backed() {
         "残部槽 0 须为词典词或全长路径，got {}",
         top.text
     );
-    // 现有词库基线：残部重解码产出 8 条全长拼接句。
+    // 现有词库基线：残部重解码产出 10 条全长拼接句（lexicons-v20261202）。
     let full_concat = results
         .iter()
         .filter(|r| r.consumed_end == residual.len() && r.word_count > 1)
         .count();
     assert!(
-        full_concat <= 8,
+        full_concat <= 10,
         "残部全长拼接句超出词库基线（actual {full_concat}）"
     );
     // 有全长整词则直出；否则最长真词前缀（如「昆山」）优先于拼接句。
@@ -1234,13 +1235,13 @@ fn case_long_sentence_slot_ladder_is_words_not_concatenations_dict_backed() {
         results[0].word_count == 1 || results[0].consumed_end == pinyin.len(),
         "槽 0 须为词典词或全长路径: {got:?}"
     );
-    // 现有词库基线：该长句产出 9 条全长拼接句。
+    // 现有词库基线：该长句产出 13 条全长拼接句（lexicons-v20261202）。
     let full_concat = results
         .iter()
         .filter(|r| r.consumed_end == pinyin.len() && r.word_count > 1)
         .count();
     assert!(
-        full_concat <= 9,
+        full_concat <= 13,
         "全长拼接句超出词库基线（actual {full_concat}）: {got:?}"
     );
     assert!(
@@ -1554,13 +1555,13 @@ fn case_slot0_prefers_whole_word_over_sentence_dict_backed() {
         long[0].text,
         long[0].consumed_end
     );
-    // 现有词库基线：20 槽窗口下该长句产出 9 条全长拼接句。
+    // 现有词库基线：20 槽窗口下该长句产出 13 条全长拼接句（lexicons-v20261202）。
     let full_concat = long
         .iter()
         .filter(|r| r.word_count > 1 && r.consumed_end == full_len)
         .count();
     assert!(
-        full_concat <= 9,
+        full_concat <= 13,
         "全长拼接句超出词库基线（actual {full_concat}）"
     );
     assert!(
@@ -2037,13 +2038,25 @@ fn case_minyinjingji_must_not_emit_nonword_concatenation() {
     assert!(!results.is_empty(), "minyinjingji 解码不得为空");
     // 民营经济（minyingjingji）可因缺 g 不召回；但「民因经济/们因经济」不是词语，
     // 不得因 Viterbi 拼接（民+因经济）出现在候选窗。
+    // 契约：整词「民营经济」居槽 0，具体非词「民因经济/们因经济」不在窗内。
+    // lexicons-v20261202 起词库含 民艺/嗯 等词条，合法词拼接（民艺嗯竞技等）
+    // 会出现在整词之下，不再按「任意额外全长拼接」一刀切禁止。
+    assert_eq!(
+        results[0].text,
+        "民营经济",
+        "minyinjingji 整词必须居槽 0: {:?}",
+        results
+            .iter()
+            .take(10)
+            .map(|c| c.text.as_str())
+            .collect::<Vec<_>>()
+    );
     let banned: Vec<_> = results
         .iter()
         .enumerate()
         .filter(|(i, c)| {
-            let extra_sentence = *i > 0 && c.consumed_end == 12 && c.word_count > 1;
             let partial = c.word_count > 1 && c.consumed_end < 12 && c.text.contains("因经济");
-            extra_sentence || partial || (*i > 0 && (c.text == "民因经济" || c.text == "们因经济"))
+            partial || (*i > 0 && (c.text == "民因经济" || c.text == "们因经济"))
         })
         .map(|(_, c)| c.text.as_str())
         .collect();

@@ -27,6 +27,41 @@ unsafe fn key(rt: *mut auri_runtime_t, sid: u64, eid: u64, keyval: u32) -> *cons
     out
 }
 
+/// 五笔词表可用性探测：真实会话输入 wqiy + 退格开帧，任一候选含汉字即视为词表
+/// 已加载。无词库（CI 未拉取 / 冒烟模式）时候选为空或纯原始码 → SKIP，
+/// 避免依赖词表的硬断言在干净环境下失败。
+pub(crate) unsafe fn wubi_table_unavailable() -> bool {
+    if std::env::var("AURI_LEXICON_ROOT").is_ok_and(|v| v.is_empty()) {
+        eprintln!("SKIP: AURI_LEXICON_ROOT='' 显式禁用词库（冒烟模式）");
+        return true;
+    }
+    let (rt, sid) = wubi_session();
+    let mut eid = 1;
+    for kv in [0x0077u32, 0x0071, 0x0069, 0x0079] {
+        // 'w', 'q', 'i', 'y'
+        let _ = key(rt, sid, eid, kv);
+        eid += 1;
+    }
+    let out = &*key(rt, sid, eid, 0x0008); // backspace 开帧不改码
+    let mut usable = false;
+    if !out.candidates.is_null() && !(*out.candidates).items.is_null() {
+        let cands = &*out.candidates;
+        let base = cands.items as *const u8;
+        for i in 0..cands.num as usize {
+            let item = &*(base.add(i * cands.item_stride as usize) as *const auri_candidate_t);
+            let text = read_auri_string(&item.text).unwrap_or_default();
+            if text.chars().any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c)) {
+                usable = true;
+            }
+        }
+    }
+    auri_destroy(rt);
+    if !usable {
+        eprintln!("SKIP: wubi86 词表不可用（wqiy 探测无汉字候选）");
+    }
+    !usable
+}
+
 unsafe fn commit_of(out: &auri_output_t) -> Option<String> {
     if out.commit.is_null() {
         None
@@ -46,6 +81,9 @@ unsafe fn preedit_of(out: &auri_output_t) -> String {
 #[test]
 fn five_code_overflow_commits_top_and_keeps_fifth_code() {
     unsafe {
+        if wubi_table_unavailable() {
+            return;
+        }
         let (rt, sid) = wubi_session();
         let mut eid = 1;
         let mut out = std::ptr::null();
@@ -64,6 +102,9 @@ fn five_code_overflow_commits_top_and_keeps_fifth_code() {
 #[test]
 fn semicolon_selects_second_candidate_and_appends_semicolon() {
     unsafe {
+        if wubi_table_unavailable() {
+            return;
+        }
         let (rt, sid) = wubi_session();
         let _ = key(rt, sid, 1, 0x0061);
         let out = key(rt, sid, 2, 0x003b);
@@ -76,6 +117,9 @@ fn semicolon_selects_second_candidate_and_appends_semicolon() {
 #[test]
 fn digit_six_commits_first_candidate_plus_digit() {
     unsafe {
+        if wubi_table_unavailable() {
+            return;
+        }
         let (rt, sid) = wubi_session();
         let _ = key(rt, sid, 1, 0x0061);
         let out = key(rt, sid, 2, 0x0036);
@@ -140,6 +184,9 @@ fn wqiy_full_chain_reaches_ni() {
 #[test]
 fn idle_z_repeats_last_candidate_base() {
     unsafe {
+        if wubi_table_unavailable() {
+            return;
+        }
         let (rt, sid) = wubi_session();
         let _ = key(rt, sid, 1, 0x0061);
         let selected = &*key(rt, sid, 2, 0x003b);

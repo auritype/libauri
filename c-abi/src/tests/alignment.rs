@@ -12,11 +12,17 @@ use crate::frame::{oom_frame, read_auri_string};
 ///
 /// 本文件走完整 C ABI，拿不到 `abi::shim::session` 的测试内部件，故用一次真实
 /// 会话探测：喂 "nihao"，任一中间态出现**词库候选**即视为可用（ni / 你好 是任何
-/// 拼音词库的最低命中面）。注意无词库时解码器仍会给出「原始拼音兜底候选」
-/// （text == 当前 preedit，如实测 `nih` → `"nih"`），必须排除，否则会误判可用
-/// ——仓库现存的 v6.3 会被 v7 版本门拒绝，真实候选恒为空。
+/// 拼音词库的最低命中面）。判据是「候选含汉字且去 `'` 分隔后不等于 preedit」：
+/// 无词库时解码器仍会给出「原始拼音兜底候选」（纯 ASCII，如 `nih`），而 preedit
+/// 带音节分隔符（`ni'h`）——仅比 `text != preedit` 会把兜底候选误判为词库候选
+/// （历史 bug：干净 CI 上探测恒为真、用例本体在无词库下硬失败）。
 /// 探测会话用完即销毁，不影响用例本体；判定不可用时打印一行 SKIP 说明。
 fn lexicon_unavailable() -> bool {
+    // 冒烟模式（make test-fast）：解析链显式 Disabled，确定性跳过，不建探测会话。
+    if std::env::var("AURI_LEXICON_ROOT").is_ok_and(|v| v.is_empty()) {
+        eprintln!("SKIP: AURI_LEXICON_ROOT='' 显式禁用词库（冒烟模式）");
+        return true;
+    }
     unsafe {
         let rt = mk_runtime();
         let mut sid = 0u64;
@@ -41,7 +47,8 @@ fn lexicon_unavailable() -> bool {
                     let item =
                         &*(base.add(i * cands.item_stride as usize) as *const auri_candidate_t);
                     let text = read_auri_string(&item.text).unwrap_or_default();
-                    if !text.is_empty() && text != preedit {
+                    let has_cjk = text.chars().any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c));
+                    if has_cjk && text.replace('\'', "") != preedit.replace('\'', "") {
                         usable = true;
                     }
                 }
@@ -1344,6 +1351,9 @@ fn p5_0_ambiguous_left_split_exposes_all_leading_blocks() {
 #[test]
 fn session_ex_wubi_uses_table_candidates() {
     unsafe {
+        if super::wubi::wubi_table_unavailable() {
+            return;
+        }
         let rt = mk_runtime();
         let mut sid = 0u64;
         let mut params = auri_session_params_t {
