@@ -23,6 +23,8 @@
 /packaging/debian/debhelper-build-stamp
 /packaging/rpm/.rpmbuild/
 
+__pycache__/
+
 *.deb
 *.ddeb
 *.changes

@@ -80,7 +80,7 @@ AURI_HEADER      := $(RUNTIME_DIR)/c-abi/include/auri.h
 .DEFAULT_GOAL := help
 .DELETE_ON_ERROR:
 
-.PHONY: help build check test test-fast lexicon-dev lexicon-dev-pinyin lexicon-dev-wubi lexicon-build-pinyin lexicon-audit lexicon-build-wubi gate-lexicon install uninstall reload clean distclean check-soname cloud-helper check-no-cloud FORCE
+.PHONY: help build check test test-fast lexicon-dev lexicon-dev-pinyin lexicon-dev-wubi lexicon-build-pinyin lexicon-audit lexicon-build-wubi emoji-catalog symbol-catalog gate-lexicon install uninstall reload clean distclean check-soname cloud-helper check-no-cloud FORCE
 
 help:
 	@echo "Usage: make [target]"
@@ -96,6 +96,8 @@ help:
 	@echo "  lexicon-build-wubi  Wipe OUT/wubi86 and OUT/wubi98, then write generation 1"
 	@echo "                vars: INPUT=<dir> / CORPUS_ROOT=<root> [OUT=<root>]"
 	@echo "                default OUT=data/lexicons; corpus auto-discovered at ../auritype-corpus"
+	@echo "  emoji-catalog   Regenerate tracked data/emoji/emoji.bin from corpus emoji.toml"
+	@echo "  symbol-catalog  Regenerate tracked data/symbol/symbol.bin from corpus emoji inputs"
 	@echo "  lexicon-audit Verify + audit OUT/pinyin (SHA-256, code order, readings)"
 	@echo "  gate-lexicon  Full release gate on OUT (scripts/gate-lexicon.sh)"
 	@echo "  install       Install lib, daemon, units, and common data to \$$PREFIX（开发路径，deb/rpm 通用）"
@@ -236,6 +238,8 @@ PINYIN_INPUT  := $(if $(INPUT),$(INPUT),$(if $(wildcard $(PINYIN_CORPUS)/*.dict.
 WUBI_INPUT    := $(if $(INPUT),$(INPUT),$(if $(wildcard $(WUBI_CORPUS)/wubi98.dict.yaml),$(WUBI_CORPUS),$(CURDIR)/data/fixtures/dicts))
 # 五笔 LICENSE/README 的规范副本在发布仓 auritype-data，构建时一并拷入产物根（勿在本仓另存副本）。
 DATA_SRC ?= $(or $(AURITYPE_DATA_SRC),$(CURDIR)/../auritype-data)
+# emoji/符号目录原始料同属仓外 auritype-corpus（emoji.toml 等）；产物入库追踪。
+EMOJI_RAW := $(CORPUS_ROOT)/emoji
 # 排除项：非拼音码（简拼/T9）、中英混输、错音表、方言 —— 与规范 §7 的纳入清单互补
 EXCLUDE ?= abbrev,t9_abbrev,mixed,cuoyin,fangyan
 # lexicon-* 配方显式 CARGO_TARGET_DIR=$(BUILD_ROOT)，cargo 写入 $(BUILD_ROOT)/release（与默认 ./target 一致）。
@@ -309,6 +313,17 @@ lexicon-build-wubi:
 	done
 	rm -rf "$(OUT)/wubi86" "$(OUT)/wubi98"
 	$(call convert_wubi,$(OUT))
+
+# emoji/symbol 目录构建：原始料在仓外 auritype-corpus/emoji，产物
+# data/emoji/emoji.bin 与 data/symbol/symbol.bin 入库追踪（勿手改）。
+emoji-catalog:
+	@test -f "$(EMOJI_RAW)/emoji.toml" || { echo "ERROR: missing $(EMOJI_RAW)/emoji.toml (AURITYPE_CORPUS_SRC= 可覆盖)" >&2; exit 2; }
+	$(CARGO) run --release -p auri-emoji-pack -- --input $(EMOJI_RAW)/emoji.toml --output $(CURDIR)/data/emoji/emoji.bin
+
+symbol-catalog:
+	@test -f "$(EMOJI_RAW)/emoji.toml" && test -f "$(EMOJI_RAW)/emoji-map.txt" || { echo "ERROR: missing emoji raw corpus in $(EMOJI_RAW) (AURITYPE_CORPUS_SRC= 可覆盖)" >&2; exit 2; }
+	python3 $(CURDIR)/tools/symbol-pack/import_emoji.py
+	$(CARGO) run --release -p auri-symbol-pack -- --input $(CURDIR)/tools/symbol-pack/examples/symbols.toml --output $(CURDIR)/data/symbol/symbol.bin
 
 lexicon-audit:
 	CARGO_TARGET_DIR=$(BUILD_ROOT) $(CARGO) run --release -p auri-lexical --example audit_lexicon -- $(OUT)

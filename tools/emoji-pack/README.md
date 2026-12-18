@@ -9,11 +9,12 @@ imported into this repository. This directory keeps only:
 - the binary format shared with `crates/emoji-format`;
 - [examples/emoji.toml](examples/emoji.toml), a minimal schema example.
 
-Typical use from the libauri repo root:
+Typical use from the libauri repo root (the maintained raw source lives in the
+maintainer-only sibling corpus; `make emoji-catalog` wraps this):
 
 ```bash
 cargo run -p auri-emoji-pack -- \
-  --input /path/to/emoji.toml \
+  --input ../auritype-corpus/emoji/emoji.toml \
   --output data/emoji/emoji.bin
 ```
 

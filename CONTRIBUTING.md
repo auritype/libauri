@@ -71,11 +71,14 @@ directory's expected layout — the data itself is never committed anywhere.
 ```
 auritype-corpus/
 ├── wanxiang/dicts/*.dict.yaml          # rime-wanxiang-data subset (CC-BY-4.0)
-└── wubi/
-    ├── wubi86.chars.dict.yaml          # from rime-frost (GPL-3.0-only)
-    ├── wubi86.words.dict.yaml
-    ├── wubi98.dict.yaml                # from 98wubi-tables (Unlicense)
-    └── charset/GB18030-27533.txt
+├── wubi/
+│   ├── wubi86.chars.dict.yaml          # from rime-frost (GPL-3.0-only)
+│   ├── wubi86.words.dict.yaml
+│   ├── wubi98.dict.yaml                # from 98wubi-tables (Unlicense)
+│   └── charset/GB18030-27533.txt
+└── emoji/
+    ├── emoji.toml / emoji-map.txt      # → tracked data/emoji/emoji.bin + data/symbol/symbol.bin
+    └── emoji.txt / symbols.yaml        # derived/legacy inputs, kept with the corpus
 ```
 
 Which files are included (14 of 19 wanxiang dicts; the rest are excluded via
