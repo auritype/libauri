@@ -1,3 +1,15 @@
+libauri (2.1.0-2) unstable; urgency=medium
+
+  * Test hermeticity for real-lexicon suites: alignment probe fix (raw
+    fallback candidates no longer mistaken for lexicon hits), wubi and
+    decoder guards skip cleanly without a lexicon.
+  * Sync-filter and conformance snapshots synced to lexicons-v20261202 /
+    model-4m-v2.3.0 (dropped counts, slot-0 sets, per-generation baselines).
+  * Reproducible lexicon builds (SOURCE_DATE_EPOCH), sibling-repo lexicon
+    discovery, emoji/symbol catalog regeneration targets, clean/distclean.
+
+ -- AuriType Group <dev@auritype.com>  Fri, 18 Dec 2026 18:15:00 +0800
+
 libauri (2.1.0-1) unstable; urgency=medium
 
   * Standalone BSD-3-Clause source package with DEP-14 packaging layout.
