@@ -1098,7 +1098,7 @@ mod tests {
     /// - env 未设 → 本仓 `data/lexicons/pinyin` → 同级 `auritype-data` 暂存区 →
     ///   系统安装 `/usr/share/auritype/lexicons/pinyin`。
     ///
-    /// real_* 快照断言与发布代际绑定（lexicons-v20261202 / model-4m-v2.3.0）：
+    /// real_* 快照断言与发布代际绑定（lexicons-v20261218 / model-4m-v2.3.0）：
     /// 词库或模型换代时须复核期望值。
     fn real_pinyin_dict() -> Option<std::path::PathBuf> {
         fn valid(dir: &std::path::Path) -> bool {

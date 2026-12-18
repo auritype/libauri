@@ -4411,7 +4411,7 @@ mod tests {
             .position(|c| c.text == "湖南省")
             .expect("湖南省 应在候选里");
         // 数字键按当前页槽位选词：先翻到「湖南省」所在页再选。
-        // lexicons-v20261202 / model-4m-v2.3.0 快照：pos=5、页大小 5
+        // lexicons-v20261218 / model-4m-v2.3.0 快照：pos=5、页大小 5
         // （第二页首槽，数字 '1'）。
         let page_size = before.page_size();
         let page = pos / page_size;

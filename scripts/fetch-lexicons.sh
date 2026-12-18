@@ -21,7 +21,7 @@
 #   AURI_LEXICON_TAG   Release tag. Default: derived from the sibling
 #                      auritype-data checkout's data-manifest.json
 #                      (lexicons_tag) when present, else the standalone
-#                      fallback lexicons-v20261202 (keep in sync with
+#                      fallback lexicons-v20261218 (keep in sync with
 #                      auritype-data; scripts/check-version.sh verifies).
 #   AURI_SKIP_FETCH=1  Skip download if segments already exist and pass SHA-256
 #   AURI_NO_LEXICON_REUSE=1  Do not hardlink lexicons already present in a
@@ -47,7 +47,7 @@ if [ -z "${TAG}" ]; then
     fi
   done
 fi
-TAG="${TAG:-lexicons-v20261202}"
+TAG="${TAG:-lexicons-v20261218}"
 unset _cand
 MIRROR_MODE="default"
 MIRROR="${AURI_DATA_MIRROR:-}"
