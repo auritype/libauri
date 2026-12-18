@@ -108,8 +108,8 @@ help:
 	@echo "  fetch           Download lexicons + Cargo crates (shared cache, mirror-aware;"
 	@echo "                reuses sibling auritype-data/system lexicons when present)"
 	@echo "  check-no-cloud Gate: libauri has no cloud/network/secret-service deps (ADR-0019)"
-	@echo "  clean         Remove cargo build dir（./target only）"
-	@echo "  distclean     同 clean（无 configure 产物；不卸载）"
+	@echo "  clean         Remove cargo build dir + tool __pycache__ (dist/ and fetched lexicons kept)"
+	@echo "  distclean     clean + remove dist/ packages and fetched/generated lexicons (fresh-clone state)"
 	@echo ""
 	@echo "  debs/rpms       打 Debian/RPM 分包到 dist/packages、dist/rpms"
 	@echo "  check-version   Verify VERSION <-> packaging/debian/changelog"
@@ -402,9 +402,14 @@ uninstall:
 
 clean:
 	rm -rf "$(BUILD_ROOT)"
+	find "$(CURDIR)/tools" -type d -name __pycache__ -prune -exec rm -rf {} +
 
-# 与 GNU 惯例一致：distclean 不承担 uninstall。
+# distclean：clean + 分发构建产物 dist/（deb/rpm/源码包）+ 拉取/生成的词库
+# 产物（data/lexicons/<space> 全部为未入库文件），回到新鲜克隆状态；
+# 不卸载已装到系统的文件（那是 uninstall 的职责）。
 distclean: clean
+	rm -rf "$(CURDIR)/dist"
+	rm -rf "$(CURDIR)/data/lexicons/pinyin" "$(CURDIR)/data/lexicons/wubi86" "$(CURDIR)/data/lexicons/wubi98"
 
 .PHONY: fetch fetch-lexicons debs verify-debs rpms verify-rpms vendored-tarball check-abi check-version
 # One-shot asset fetch: real lexicons (shared cache) + all Cargo crates.
