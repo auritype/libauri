@@ -80,7 +80,7 @@ AURI_HEADER      := $(RUNTIME_DIR)/c-abi/include/auri.h
 .DEFAULT_GOAL := help
 .DELETE_ON_ERROR:
 
-.PHONY: help build check test test-fast lexicon-dev lexicon-dev-pinyin lexicon-dev-wubi lexicon-build-pinyin lexicon-audit lexicon-build-wubi emoji-catalog symbol-catalog gate-lexicon install uninstall reload clean distclean check-soname cloud-helper check-no-cloud FORCE
+.PHONY: help build check test test-fast lexicon-dev lexicon-dev-pinyin lexicon-dev-wubi lexicon-build-pinyin lexicon-audit lexicon-build-wubi emoji-catalog symbol-catalog gate-lexicon install uninstall reload clean check-soname cloud-helper check-no-cloud FORCE
 
 help:
 	@echo "Usage: make [target]"
@@ -101,7 +101,7 @@ help:
 	@echo "  lexicon-audit Verify + audit OUT/pinyin (SHA-256, code order, readings)"
 	@echo "  gate-lexicon  Full release gate on OUT (scripts/gate-lexicon.sh)"
 	@echo "  install       Install lib, daemon, units, and common data to \$$PREFIX（开发路径，deb/rpm 通用）"
-	@echo "  uninstall     Remove files installed by 'make install'（不随 clean/distclean）"
+	@echo "  uninstall     Remove files installed by 'make install'（不随 clean）"
 	@echo "  reload        Reinstall and refresh ldconfig cache"
 	@echo "  check-soname  Verify DT_SONAME of built library"
 	@echo "  cloud-helper  Build optional auritype-cloud-helper (package auri-cloud-helper, ADR-0019)"
@@ -109,7 +109,6 @@ help:
 	@echo "                reuses sibling auritype-data/system lexicons when present)"
 	@echo "  check-no-cloud Gate: libauri has no cloud/network/secret-service deps (ADR-0019)"
 	@echo "  clean         Remove cargo build dir + tool __pycache__ (dist/ and fetched lexicons kept)"
-	@echo "  distclean     clean + remove dist/ packages and fetched/generated lexicons (fresh-clone state)"
 	@echo ""
 	@echo "  debs/rpms       打 Debian/RPM 分包到 dist/packages、dist/rpms"
 	@echo "  check-version   Verify VERSION <-> packaging/debian/changelog"
@@ -400,16 +399,13 @@ uninstall:
 	@if [ -z "$(DESTDIR)" ]; then ldconfig || true; fi
 	@echo "Uninstalled"
 
+# clean 只删构建缓存（target/ 与工具 __pycache__），保留 dist/ 打包产物与
+# 已拉取词库。回到新鲜克隆状态需手动另删（均为未入库文件）：
+#   rm -rf dist data/lexicons/pinyin data/lexicons/wubi86 data/lexicons/wubi98
+# 已安装到系统的文件用 uninstall。
 clean:
 	rm -rf "$(BUILD_ROOT)"
 	find "$(CURDIR)/tools" -type d -name __pycache__ -prune -exec rm -rf {} +
-
-# distclean：clean + 分发构建产物 dist/（deb/rpm/源码包）+ 拉取/生成的词库
-# 产物（data/lexicons/<space> 全部为未入库文件），回到新鲜克隆状态；
-# 不卸载已装到系统的文件（那是 uninstall 的职责）。
-distclean: clean
-	rm -rf "$(CURDIR)/dist"
-	rm -rf "$(CURDIR)/data/lexicons/pinyin" "$(CURDIR)/data/lexicons/wubi86" "$(CURDIR)/data/lexicons/wubi98"
 
 .PHONY: fetch fetch-lexicons debs verify-debs rpms verify-rpms vendored-tarball check-abi check-version
 # One-shot asset fetch: real lexicons (shared cache) + all Cargo crates.
