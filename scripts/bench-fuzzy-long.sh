@@ -23,8 +23,8 @@ if [ ! -e "${ARTIFACT_ROOT}" ]; then
 fi
 
 export AURI_LEXICON_ROOT="${ARTIFACT_ROOT}"
-cd "${ROOT}"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target/${DEB_HOST_MULTIARCH:-$(uname -m)-linux-gnu}}"
+cd "${ROOT}" || exit 1
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
 export CARGO_HOME="${CARGO_HOME:-$PWD/target/cargo-home}"
 
 start=$(date +%s)

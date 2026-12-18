@@ -18,7 +18,11 @@
 #   AURI_CACHE_DIR     Shared content-addressed cache (default ~/.cache/auritype;
 #                      "off" disables). Verified .alx blobs are keyed by SHA-256
 #                      under sha256/<sha>, shared with auritype-data's fetch.
-#   AURI_LEXICON_TAG   Release tag (default: lexicons-v20261202)
+#   AURI_LEXICON_TAG   Release tag. Default: derived from the sibling
+#                      auritype-data checkout's data-manifest.json
+#                      (lexicons_tag) when present, else the standalone
+#                      fallback lexicons-v20261202 (keep in sync with
+#                      auritype-data; scripts/check-version.sh verifies).
 #   AURI_SKIP_FETCH=1  Skip download if segments already exist and pass SHA-256
 #   AURI_NO_LEXICON_REUSE=1  Do not hardlink lexicons already present in a
 #                      sibling auritype-data checkout (../auritype-data/
@@ -30,7 +34,21 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${ROOT}/data/lexicons"
-TAG="${AURI_LEXICON_TAG:-lexicons-v20261202}"
+# Tag single-source: sibling auritype-data/data-manifest.json (lexicons_tag)
+# wins when a multi-repo checkout is present; the literal below is only the
+# standalone-clone fallback (check-version.sh fails on drift when a sibling
+# manifest exists).
+TAG="${AURI_LEXICON_TAG:-}"
+if [ -z "${TAG}" ]; then
+  for _cand in "${AURITYPE_DATA_SRC:-}" "${ROOT}/../auritype-data"; do
+    if [ -n "${_cand}" ] && [ -f "${_cand}/data-manifest.json" ] && command -v python3 >/dev/null 2>&1; then
+      TAG="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("lexicons_tag",""))' "${_cand}/data-manifest.json" 2>/dev/null || true)"
+      [ -n "${TAG}" ] && break
+    fi
+  done
+fi
+TAG="${TAG:-lexicons-v20261202}"
+unset _cand
 MIRROR_MODE="default"
 MIRROR="${AURI_DATA_MIRROR:-}"
 if [ -n "${MIRROR}" ]; then
@@ -199,8 +217,16 @@ for space in pinyin wubi86 wubi98; do
       fetch_one "${space}-manifest.json" "${man}"
     fi
   fi
-  seg_rel="$(sed -n 's/.*"path": *"\([^"]*\)".*/\1/p' "${man}" | head -n1)"
-  sha="$(sed -n 's/.*"sha256": *"\([0-9a-f]*\)".*/\1/p' "${man}" | head -n1)"
+  # Parse segments[0] as JSON (python3 when available; sed fallback keeps
+  # minimal environments working). Field order must not matter.
+  seg_rel=""; sha=""
+  if command -v python3 >/dev/null 2>&1; then
+    read -r seg_rel sha < <(python3 -c 'import json,sys; s=json.load(open(sys.argv[1], encoding="utf-8"))["segments"][0]; print(s["path"], s["sha256"])' "${man}" 2>/dev/null) || true
+  fi
+  if [ -z "${seg_rel}" ] || [ -z "${sha}" ]; then
+    seg_rel="$(sed -n 's/.*"path": *"\([^"]*\)".*/\1/p' "${man}" | head -n1)"
+    sha="$(sed -n 's/.*"sha256": *"\([0-9a-f]*\)".*/\1/p' "${man}" | head -n1)"
+  fi
   [ -n "${seg_rel}" ] && [ -n "${sha}" ] || die "invalid manifest: ${man}"
   target="${dir}/${seg_rel}"
   if [ -f "${target}" ] && echo "${sha}  ${target}" | sha256sum -c --quiet - 2>/dev/null; then

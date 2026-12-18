@@ -6,8 +6,7 @@
 # 用法：
 #   bash scripts/gate-userdict-perms.sh [--lib <libauri.so>] [--deb <libauri1_*.deb>]
 #
-# 不指定来源时按顺序找：runtime/target/<multiarch>/release → runtime/target/release
-# → /usr/lib/<multiarch>/libauri.so.1。
+# 不指定来源时按顺序找：./target/release/libauri.so → /usr/lib/<multiarch>/libauri.so.1。
 #
 # 检查的是**产物**而不是源码：ctypes 加载 libauri，建 runtime + session，
 # 触发 UserDictStore / SegmentHabit / InputHistory 的 open，然后断言：
@@ -57,7 +56,6 @@ fi
 
 if [ -z "${LIB}" ]; then
   for cand in \
-    "${ROOT}/target/${MULTIARCH}/release/libauri.so" \
     "${ROOT}/target/release/libauri.so" \
     "/usr/lib/${MULTIARCH}/libauri.so.1"
   do

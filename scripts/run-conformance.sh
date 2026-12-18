@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Normative v1.0 composition semantics conformance gate.
-# Usage: from repo root or runtime/: ./scripts/run-conformance.sh
-# CI: .github/workflows/conformance.yml
+# Usage: from the repo root: ./scripts/run-conformance.sh
+# These suites also run under ci.yml (workspace tests); this script is the focused manual entry point.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

@@ -38,20 +38,15 @@ jobs:
 
   linux-rpm:
     runs-on: ubuntu-latest
-    container:
-      image: fedora:42
     steps:
       - uses: actions/checkout@v4
-      - name: Install rpmbuild & Rust (rustup; Fedora rustc specs conflict with libauri.map)
+      # Same code path as local builds: scripts/build-rpms.sh runs rpmbuild
+      # inside its fedora:42 container and installs rustup there (Fedora's
+      # packaged rustc specs conflict with libauri.map). No duplicated
+      # toolchain setup in the workflow.
+      - name: Build & verify RPMs (containerized, script-driven)
         run: |
-          dnf install -y rpm-build gcc pkgconf-pkg-config binutils make curl rust cargo
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-            | sh -s -- -y --profile minimal --default-toolchain stable --no-modify-path
-          echo "/root/.cargo/bin" >> "$GITHUB_PATH"
-      - name: Build & verify RPMs
-        run: |
-          export PATH="/root/.cargo/bin:$PATH"
-          bash scripts/build-rpms.sh --native dist
+          bash scripts/build-rpms.sh --docker dist
           bash scripts/verify-rpms.sh dist/rpms
       - uses: actions/upload-artifact@v4
         with:

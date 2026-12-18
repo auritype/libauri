@@ -14,6 +14,7 @@ ok()  { echo "  OK  $*"; }
 one() {
   local pat="$1"
   shopt -s nullglob
+  # shellcheck disable=SC2206 # ${pat} is an intentional unquoted glob
   local files=("${PKG_DIR}"/${pat})
   shopt -u nullglob
   [ "${#files[@]}" -eq 1 ] || die "expected 1 match for ${pat}, got ${#files[@]}"
@@ -39,8 +40,10 @@ dpkg-deb -x "${CLOUD_DEB}" "${STAGE}"
 SO="$(find "${STAGE}/usr/lib" -name 'libauri.so.1' -type f | head -1)"
 [ -n "${SO}" ] || die "libauri1 missing libauri.so.1"
 [ -f "${STAGE}/usr/include/auri/auri.h" ] || die "libauri-dev missing auri.h"
+# shellcheck disable=SC2034 # PC is tested with -n below
 PC="$(find "${STAGE}/usr/lib" -name 'auri.pc' -type f | head -1)"
 [ -n "${PC}" ] || die "libauri-dev missing auri.pc"
+# shellcheck disable=SC2034 # CMAKE_CFG is tested with -n below
 CMAKE_CFG="$(find "${STAGE}/usr/lib" -name 'libauriConfig.cmake' -type f | head -1)"
 [ -n "${CMAKE_CFG}" ] || die "libauri-dev missing libauriConfig.cmake"
 for p in \

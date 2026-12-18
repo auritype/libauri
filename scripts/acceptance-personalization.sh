@@ -13,6 +13,7 @@
 # 这两项需要真实桌面手工验收（IBus engine 进程与多 UID 隔离），不在自动脚本覆盖内。
 set -eu
 
+# shellcheck disable=SC1007 # CDPATH= is an intentional env prefix for cd
 REPO_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 BIN=${1:-"$REPO_DIR/target/release/auritype-personalizationd"}
 case "$BIN" in
@@ -22,7 +23,7 @@ esac
 
 if [ ! -x "$BIN" ]; then
     echo "FAIL: daemon binary not executable: $BIN" >&2
-    echo "Build: (cd runtime && cargo build -p auri-personalizationd --release)" >&2
+    echo "Build: cargo build -p auri-personalizationd --release   (from repo root; or: make build)" >&2
     exit 2
 fi
 

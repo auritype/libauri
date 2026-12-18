@@ -38,7 +38,8 @@ cargo test -p auri-decoder --lib \
   channel::tests::load_repo_channel_cost_v1 \
   -- --nocapture
 
-# 真实词库分数域（可选；CI 无语料时跳过）
+# 真实词库分数域（可选；CI 无语料时跳过。AURI_REQUIRE_LEXICON=1 时缺词库即拒收，
+# 供 lexicon-gate 工作流证明本段真跑过，避免静默 SKIP 还报 OK 的假绿。）
 if [[ -n "${AURI_LEXICON_ROOT:-}" && -d "${AURI_LEXICON_ROOT}" ]]; then
   echo "== channel-cost real-lexicon score domain =="
   # 过滤器匹配：*_calibrated_asset + loads_channel_cost_path + Exact 全覆盖进结果集
@@ -54,6 +55,9 @@ if [[ -n "${AURI_LEXICON_ROOT:-}" && -d "${AURI_LEXICON_ROOT}" ]]; then
   cargo test -p auri-decoder --test channel_exact_anchor \
     fuzzy_off_slot0 \
     -- --nocapture --test-threads=1
+elif [[ "${AURI_REQUIRE_LEXICON:-0}" == "1" ]]; then
+  echo "== channel-cost real-lexicon: FAIL (AURI_REQUIRE_LEXICON=1 but AURI_LEXICON_ROOT unset/invalid) ==" >&2
+  exit 1
 else
   echo "== channel-cost real-lexicon: SKIP (set AURI_LEXICON_ROOT) =="
 fi

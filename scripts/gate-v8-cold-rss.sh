@@ -7,7 +7,7 @@
 #
 # 用法：
 #   bash scripts/gate-v8-cold-rss.sh [/path/to/lexicon-root]
-#   AURI_LEXICON_ROOT=runtime/data/lexicons bash scripts/gate-v8-cold-rss.sh
+#   AURI_LEXICON_ROOT=data/lexicons bash scripts/gate-v8-cold-rss.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ARTIFACT_ROOT="${1:-${AURI_LEXICON_ROOT:-}}"
@@ -17,8 +17,8 @@ if [ -z "${ARTIFACT_ROOT}" ]; then
 fi
 ARTIFACT_ROOT="$(cd "$(dirname "${ARTIFACT_ROOT}")" && pwd)/$(basename "${ARTIFACT_ROOT}")"
 export AURI_LEXICON_ROOT="${ARTIFACT_ROOT}"
-cd "${ROOT}"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target/${DEB_HOST_MULTIARCH:-$(uname -m)-linux-gnu}}"
+cd "${ROOT}" || exit 1
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
 export CARGO_HOME="${CARGO_HOME:-$PWD/target/cargo-home}"
 
 echo "== V8 cold RSS（产物=${ARTIFACT_ROOT}）=="

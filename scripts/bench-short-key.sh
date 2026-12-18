@@ -25,8 +25,8 @@ fi
 ARTIFACT_ROOT="$(cd "$(dirname "${ARTIFACT_ROOT}")" && pwd)/$(basename "${ARTIFACT_ROOT}")"
 
 export AURI_LEXICON_ROOT="${ARTIFACT_ROOT}"
-cd "${ROOT}"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target/${DEB_HOST_MULTIARCH:-$(uname -m)-linux-gnu}}"
+cd "${ROOT}" || exit 1
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
 export CARGO_HOME="${CARGO_HOME:-$PWD/target/cargo-home}"
 
 ROUNDS="${AURI_SHORT_KEY_ROUNDS:-3}"

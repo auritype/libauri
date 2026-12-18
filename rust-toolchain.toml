@@ -1,0 +1,10 @@
+# Pinned development toolchain (channel = verified rust-version floor).
+# rustup users get this automatically on first cargo invocation in the repo;
+# distribution-packaged rustc >= 1.98 works too (the file is ignored then).
+# Floor rationale: kernel uses AtomicPtr::try_update (unstable before the
+# 1.98 stable line; verified failing on 1.93.1) and locked deps need >= 1.88.
+# NOTE: crates/neural-rerank intentionally declares a lower standalone
+# rust-version (1.75) and is exempt from this pin's MSRV-raising effect.
+[toolchain]
+channel = "1.98"
+profile = "default"

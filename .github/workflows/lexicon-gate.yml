@@ -1,6 +1,8 @@
-name: Nightly Lexicon & Cold-RSS Gate
+name: Lexicon Gate (PR + Nightly)
 
 on:
+  pull_request:
+    branches: [main]
   schedule:
     - cron: "0 18 * * *"
   workflow_dispatch:
@@ -19,3 +21,15 @@ jobs:
         run: bash scripts/fetch-lexicons.sh
       - name: Run full lexicon & cold-RSS gate
         run: bash scripts/gate-lexicon.sh "$PWD/data/lexicons"
+      # Real-lexicon score domain must actually run here (REQUIRE fails
+      # loudly instead of the usual CI SKIP), plus the ignored-by-default
+      # full-fidelity sentinels that need a real lexicon.
+      - name: Channel-cost gate with real lexicon (required)
+        env:
+          AURI_LEXICON_ROOT: ${{ github.workspace }}/data/lexicons
+          AURI_REQUIRE_LEXICON: "1"
+        run: bash scripts/gate-channel-cost.sh
+      - name: Full-fidelity syllable segmentation (ignored tests need real lexicon)
+        env:
+          AURI_LEXICON_ROOT: ${{ github.workspace }}/data/lexicons
+        run: cargo test -p auri-decoder --test syllable_segmentation --locked -- --ignored

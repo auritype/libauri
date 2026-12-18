@@ -32,10 +32,13 @@ RUNTIME_DIR   := .
 CARGO_MANIFEST := $(RUNTIME_DIR)/Cargo.toml
 
 BUILD_ROOT    := $(CURDIR)/target
-ARCH_DIR      := $(if $(DEB_HOST_MULTIARCH),$(DEB_HOST_MULTIARCH),$(shell uname -m)-linux-gnu)
-# 用 = 而不是 ?=：命令行仍可覆盖（debian/rules 会传入），
-# 但忽略环境里残留的 CARGO_TARGET_DIR（IDE / 沙箱会把它指走）。
-CARGO_TARGET_DIR = $(BUILD_ROOT)/$(ARCH_DIR)
+# 单一构建目录：与 cargo 默认的 ./target 一致（跨编译时 cargo --target
+# 自带 target/<triple>/ 子目录），make 手工 cargo 与 IDE/rust-analyzer
+# 共用同一份产物，不再按 multiarch 另开一份 target 子树。
+# 用 = 而不是 ?=：命令行仍可覆盖（debian/rules 会传入）；忽略的只是
+# 环境里残留/误设的 CARGO_TARGET_DIR（IDE / 沙箱会把它指走），
+# 本机缺省值与 cargo 自身缺省相同。
+CARGO_TARGET_DIR = $(BUILD_ROOT)
 CARGO_HOME    ?= $(HOME)/.cargo
 
 # Release 带调试符号，方便 gdb / rust-gdb。
@@ -74,7 +77,7 @@ CLOUD_HELPER_BIN := $(CARGO_OUT_DIR)/auritype-cloud-helper
 AURI_INCLUDE_DIR := $(PREFIX)/include/auri
 AURI_HEADER      := $(RUNTIME_DIR)/c-abi/include/auri.h
 
-.DEFAULT_GOAL := build
+.DEFAULT_GOAL := help
 .DELETE_ON_ERROR:
 
 .PHONY: help build check test test-fast lexicon-dev lexicon-dev-pinyin lexicon-dev-wubi lexicon-build-pinyin lexicon-audit lexicon-build-wubi gate-lexicon install uninstall reload clean distclean check-soname cloud-helper check-no-cloud FORCE
@@ -103,7 +106,7 @@ help:
 	@echo "  fetch           Download lexicons + Cargo crates (shared cache, mirror-aware;"
 	@echo "                reuses sibling auritype-data/system lexicons when present)"
 	@echo "  check-no-cloud Gate: libauri has no cloud/network/secret-service deps (ADR-0019)"
-	@echo "  clean         Remove cargo build dir（runtime/target only）"
+	@echo "  clean         Remove cargo build dir（./target only）"
 	@echo "  distclean     同 clean（无 configure 产物；不卸载）"
 	@echo ""
 	@echo "  debs/rpms       打 Debian/RPM 分包到 dist/packages、dist/rpms"
@@ -192,8 +195,8 @@ check:
 # - 本仓 data/lexicons 缺失时自动复用本机已有词库（同级 auritype-data 的
 #   downloaded/lexicons，或系统 /usr/share/auritype/lexicons），开发机只
 #   下载一份；显式设置的 AURI_LEXICON_ROOT（含空串）不被覆盖。
-# - unset CARGO_TARGET_DIR/CARGO_HOME：复用普通 cargo test 的 ./target 与
-#   ~/.cargo 缓存（仅测试目标如此，避免为测试另建一套编译树）。
+# - unset CARGO_HOME：复用 ~/.cargo 缓存（避免沙箱/IDE 残留值指偏）；
+#   CARGO_TARGET_DIR 与 make build 共用 ./target 默认值，无需再 unset。
 test:
 	@if [ -z "$${AURI_LEXICON_ROOT+x}" ] && [ ! -f "$(CURDIR)/data/lexicons/pinyin/manifest.json" ]; then \
 	  for d in "$(CURDIR)/../auritype-data/downloaded/lexicons" "/usr/share/auritype/lexicons"; do \
@@ -203,13 +206,13 @@ test:
 	    fi; \
 	  done; \
 	fi; \
-	unset CARGO_TARGET_DIR CARGO_HOME; \
+	unset CARGO_HOME; \
 	$(CARGO) test --workspace --exclude auri --exclude auri-decoder && \
 	$(CARGO) test -p auri -p auri-decoder -- --test-threads=1
 
 test-fast:
-	unset CARGO_TARGET_DIR CARGO_HOME; AURI_LEXICON_ROOT= $(CARGO) test --workspace --exclude auri --exclude auri-decoder
-	unset CARGO_TARGET_DIR CARGO_HOME; AURI_LEXICON_ROOT= $(CARGO) test -p auri -p auri-decoder -- --test-threads=1
+	unset CARGO_HOME; AURI_LEXICON_ROOT= $(CARGO) test --workspace --exclude auri --exclude auri-decoder
+	unset CARGO_HOME; AURI_LEXICON_ROOT= $(CARGO) test -p auri -p auri-decoder -- --test-threads=1
 
 # ---------------------------------------------------------------------------
 # 词库构建（AURILEX 单段）
@@ -226,7 +229,7 @@ test-fast:
 INPUT   ?= $(CURDIR)/data/fixtures/dicts
 # 排除项：非拼音码（简拼/T9）、中英混输、错音表、方言 —— 与规范 §7 的纳入清单互补
 EXCLUDE ?= abbrev,t9_abbrev,mixed,cuoyin,fangyan
-# lexicon-* 配方 unset 掉 multiarch CARGO_TARGET_DIR，cargo 写入 $(BUILD_ROOT)/release。
+# lexicon-* 配方显式 CARGO_TARGET_DIR=$(BUILD_ROOT)，cargo 写入 $(BUILD_ROOT)/release（与默认 ./target 一致）。
 CONVERT_BIN := $(BUILD_ROOT)/release/auritype-convert
 DEV_LEXICON := $(CURDIR)/data/lexicons
 OUT     ?= $(DEV_LEXICON)

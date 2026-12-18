@@ -44,6 +44,7 @@ one_rpm() {
   local -a found=()
   local f
   for f in "${main_rpms[@]}"; do
+    # shellcheck disable=SC2254 # ${pattern} is an intentional glob
     case "$(basename "${f}")" in
       ${pattern}) found+=("${f}") ;;
     esac

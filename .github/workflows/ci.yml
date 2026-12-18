@@ -15,13 +15,26 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential debhelper dpkg-dev pkg-config binutils python3
+            build-essential debhelper dpkg-dev pkg-config binutils python3 shellcheck
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Version gate (VERSION <-> changelog)
+      - name: Version gate (VERSION <-> changelog, sibling lexicon tag)
         run: bash scripts/check-version.sh
-      - name: Workspace tests (synthetic fixtures)
-        run: cargo test --workspace --locked
+      - name: Format check
+        run: cargo fmt --all --check
+      - name: Shell scripts (error severity; warning baseline is SC2337-only, see scripts/README.md)
+        run: shellcheck -S error scripts/*.sh
+      # Clippy: deny-by-default lints (errors) block; the ~190 pre-existing
+      # warnings are allowed for now — tighten to `-D warnings` incrementally.
+      - name: Clippy (errors block, warnings baseline tracked)
+        run: cargo clippy --workspace --all-targets --locked
+      # Mirror `make test` exactly (same two-phase shape): workspace tests
+      # excluding auri/auri-decoder, then those two serially (env-global
+      # state + frame lock require --test-threads=1 there).
+      - name: Workspace tests (synthetic fixtures, phase 1)
+        run: cargo test --workspace --exclude auri --exclude auri-decoder --locked
+      - name: Serial tests (auri + auri-decoder, phase 2)
+        run: cargo test -p auri -p auri-decoder --locked -- --test-threads=1
       - name: Cross-platform no-uds-ipc compile check
         run: cargo check -p auri --no-default-features --locked
       - name: ADR-0019 no-cloud dependency gate
