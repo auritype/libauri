@@ -857,7 +857,9 @@ impl Scheduler {
         if preedit.is_empty()
             || syl_est < CLOUD_SENTENCE_MIN_SYLLABLES
             || current.frozen_prefix_byte_end() > 0
-            || !preedit.chars().all(|c| c.is_ascii_alphabetic() || c == '\'')
+            || !preedit
+                .chars()
+                .all(|c| c.is_ascii_alphabetic() || c == '\'')
             || !enhancement_cadence_permits(gap_ms, true)
         {
             return false;

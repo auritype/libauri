@@ -6,13 +6,13 @@
 //! 3. No bidirectional state synchronization without clear necessity (unidirectional projection).
 //! 4. Conversions between ABI, internal protocol, and state model are verified.
 
+use super::common::mk_runtime;
 use crate::abi::*;
 use crate::ffi::*;
 use crate::frame::read_auri_string;
 use crate::runtime::Runtime;
-use super::common::mk_runtime;
-use kernel::protocol::state::CoreState;
 use kernel::protocol::mode::InputMode;
+use kernel::protocol::state::CoreState;
 
 #[test]
 fn test_abi_to_scheduler_authoritative_core_state_convergence() {

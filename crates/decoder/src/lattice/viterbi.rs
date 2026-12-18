@@ -1628,26 +1628,23 @@ impl<'a> ViterbiDecoder<'a> {
         }
         let fetch = limit.saturating_mul(4).max(16);
         let trie = self.trie;
-        let mut results: Vec<DictEntry> =
-            match self.dict.query_abbrev_wholes_index(prefix, fetch) {
-                Some(rows) => rows.into_iter().map(DictEntry::from).collect(),
-                None if self.dict.entry_count() <= 4_096 => {
-                    let Some(scan_prefix) = abbrev_scan_prefix(prefix) else {
-                        return Vec::new();
-                    };
-                    self.dict
-                        .query_prefix_filtered(scan_prefix, fetch, |py, text, _| {
-                            text.chars().count() >= 2
-                                && kernel::foundation::syllables::split_initials_eq(
-                                    trie, py, prefix,
-                                )
-                        })
-                        .into_iter()
-                        .map(DictEntry::from)
-                        .collect()
-                }
-                None => Vec::new(),
-            };
+        let mut results: Vec<DictEntry> = match self.dict.query_abbrev_wholes_index(prefix, fetch) {
+            Some(rows) => rows.into_iter().map(DictEntry::from).collect(),
+            None if self.dict.entry_count() <= 4_096 => {
+                let Some(scan_prefix) = abbrev_scan_prefix(prefix) else {
+                    return Vec::new();
+                };
+                self.dict
+                    .query_prefix_filtered(scan_prefix, fetch, |py, text, _| {
+                        text.chars().count() >= 2
+                            && kernel::foundation::syllables::split_initials_eq(trie, py, prefix)
+                    })
+                    .into_iter()
+                    .map(DictEntry::from)
+                    .collect()
+            }
+            None => Vec::new(),
+        };
         if let Some(delta) = self.delta {
             if let Some(scan_prefix) = abbrev_scan_prefix(prefix) {
                 let static_texts: HashSet<String> =
@@ -1657,9 +1654,7 @@ impl<'a> ViterbiDecoder<'a> {
                         continue;
                     }
                     if e.pinyin == prefix
-                        || kernel::foundation::syllables::split_initials_eq(
-                            trie, &e.pinyin, prefix,
-                        )
+                        || kernel::foundation::syllables::split_initials_eq(trie, &e.pinyin, prefix)
                     {
                         if let Some(existing) = results.iter_mut().find(|r| r.text == e.text) {
                             existing.frequency = existing.frequency.max(e.frequency);
@@ -1846,7 +1841,10 @@ impl<'a> ViterbiDecoder<'a> {
                                 && s.consumed_end > 0
                                 && s.consumed_end < pinyin.len()
                                 && !s.text.chars().any(|c| c.is_ascii_alphabetic())
-                                && Self::can_explain_mixed_tail(self.trie, &pinyin[s.consumed_end..])
+                                && Self::can_explain_mixed_tail(
+                                    self.trie,
+                                    &pinyin[s.consumed_end..],
+                                )
                             {
                                 dp_best
                                     .entry(s.text.clone())
@@ -1955,9 +1953,10 @@ impl<'a> ViterbiDecoder<'a> {
         let mut atomic_leads =
             kernel::foundation::decode_policy::leading_atomic_syllables(self.trie, pinyin);
         if !atomic_leads.is_empty() {
-            let primary_len = kernel::foundation::decode_policy::leading_syllable(self.trie, pinyin)
-                .map(str::len)
-                .unwrap_or(0);
+            let primary_len =
+                kernel::foundation::decode_policy::leading_syllable(self.trie, pinyin)
+                    .map(str::len)
+                    .unwrap_or(0);
             atomic_leads.sort_by_key(|s| usize::from(s.len() != primary_len));
             let cap = kernel::foundation::decode_policy::SINGLE_SYLLABLE_ENUM_LIMIT
                 .saturating_mul(atomic_leads.len());
@@ -2129,10 +2128,7 @@ impl<'a> ViterbiDecoder<'a> {
             return None;
         }
         // 同一未闭合声母下的单字按词频公平竞争，不按音节拼写长短惩罚（避免 zhi 压掉 zhong「中」、fa 压掉 fang「方」）。
-        let channel = self
-            .channel_costs
-            .loglik_abbrev_completion(1)
-            .loglik();
+        let channel = self.channel_costs.loglik_abbrev_completion(1).loglik();
         let clamped = if self.channel_costs.max_obs_nll <= 0.0 {
             channel.min(0.0)
         } else {
@@ -2215,8 +2211,7 @@ impl<'a> ViterbiDecoder<'a> {
                                 // Beam 已有同一表面时仍登记为精确三词补召，
                                 // 否则安全网会把「非 top/非换词」的拼接整句删掉。
                                 injected_texts.insert(text.clone());
-                                if let Some(existing) =
-                                    results.iter_mut().find(|r| r.text == text)
+                                if let Some(existing) = results.iter_mut().find(|r| r.text == text)
                                 {
                                     if existing.consumed_end == pinyin.len()
                                         && existing.word_count >= 3
@@ -2471,14 +2466,7 @@ impl<'a> ViterbiDecoder<'a> {
                 let factor = (chars as f64).powf(1.0 - self.config.length_norm_alpha);
                 let score = raw * factor + self.weights.unigram_bonus;
                 let mut syllable_ends = Vec::new();
-                push_entry_span_syllable_ends(
-                    &mut syllable_ends,
-                    0,
-                    end,
-                    &e.units,
-                    chars,
-                    pinyin,
-                );
+                push_entry_span_syllable_ends(&mut syllable_ends, 0, end, &e.units, chars, pinyin);
                 results.push(SentenceResult {
                     text: e.text.clone(),
                     words: Vec::new(),
@@ -2588,7 +2576,13 @@ impl<'a> ViterbiDecoder<'a> {
                         syllable_ends.push(acc);
                     }
                 } else {
-                    push_span_syllable_ends(&mut syllable_ends, 0, pinyin.len(), char_count, pinyin);
+                    push_span_syllable_ends(
+                        &mut syllable_ends,
+                        0,
+                        pinyin.len(),
+                        char_count,
+                        pinyin,
+                    );
                 }
                 results.push(SentenceResult {
                     contains_recent_word: self.is_recent_word(&e.text),
@@ -6580,7 +6574,10 @@ impl<'a> ViterbiDecoder<'a> {
             if alt_parts.next().is_some() || alt_tail != tail || alt_head == head {
                 continue;
             }
-            if picked.iter().any(|kept: &SentenceResult| kept.text == r.text) {
+            if picked
+                .iter()
+                .any(|kept: &SentenceResult| kept.text == r.text)
+            {
                 continue;
             }
             picked.push(r.clone());

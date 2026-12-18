@@ -27,7 +27,9 @@ pub(crate) enum LexiconResolution {
 /// `root` 是否为有效词典根：镜像 `load_lexicons` 的接受条件（`pinyin/` 是 AURILEX 发布根）。
 /// A lexicon root is valid for a code space when that directory has `manifest.json`.
 pub(crate) fn lexicon_root_valid_for(root: &std::path::Path, code_space: CodeSpace) -> bool {
-    root.join(code_space.as_str()).join("manifest.json").is_file()
+    root.join(code_space.as_str())
+        .join("manifest.json")
+        .is_file()
 }
 
 /// 从 `walk_start` 起向上 ≤8 层查找 `{ancestor}/data/lexicons`（仓库 dev 布局）。

@@ -377,8 +377,13 @@ fn rank_margin_stats(cases: &[HoldoutCase], costs: &PhoneticCostMatrix) -> (f64,
 }
 
 fn fixture(entries: &[(&str, &str, u16)]) -> Arc<DictHandle> {
-    DictHandle::from_entries(entries.iter().map(|(p, t, f)| LexEntry::new(*p, *t, *f)).collect())
-        .expect("build")
+    DictHandle::from_entries(
+        entries
+            .iter()
+            .map(|(p, t, f)| LexEntry::new(*p, *t, *f))
+            .collect(),
+    )
+    .expect("build")
 }
 
 fn probe_margins(cases: &[HoldoutCase], costs: &PhoneticCostMatrix) {

@@ -245,10 +245,7 @@ impl PresentSink for FrameAccumulator {
     fn send_suggestions(&self, texts: [Option<String>; 5], epoch: u64) {
         let mut s = self.state.lock().unwrap();
         s.suggestions = texts;
-        s.prediction = s
-            .suggestions
-            .iter()
-            .find_map(|t| t.as_ref().cloned());
+        s.prediction = s.suggestions.iter().find_map(|t| t.as_ref().cloned());
         s.prediction_accept_mode = AURI_PRED_PHRASE;
         s.epoch = epoch;
     }
@@ -421,8 +418,7 @@ mod tests {
         acc.fast_freeze(Vec::new(), 1, "ni".into());
         let snap = acc.snapshot();
         assert_eq!(
-            snap.preedit_surfaces,
-            AURI_PREEDIT_SURFACE_PANEL_COMPOSITION,
+            snap.preedit_surfaces, AURI_PREEDIT_SURFACE_PANEL_COMPOSITION,
             "AuriType 产品仍 panel-first；HOST 仅能力门控，默认不 OR"
         );
     }

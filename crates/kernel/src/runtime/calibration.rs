@@ -378,16 +378,9 @@ mod tests {
             Some(InputScheme::Table(TableId::Wubi98))
         );
         assert_eq!(scheme_from_tag("wubi"), None);
-        assert_eq!(
-            scheme_tag(InputScheme::Table(TableId::Wubi86)),
-            "wubi86"
-        );
-        assert_eq!(
-            scheme_tag(InputScheme::Table(TableId::Wubi98)),
-            "wubi98"
-        );
+        assert_eq!(scheme_tag(InputScheme::Table(TableId::Wubi86)), "wubi86");
+        assert_eq!(scheme_tag(InputScheme::Table(TableId::Wubi98)), "wubi98");
     }
-
 
     #[test]
     fn synthetic_recovery_prefers_latent_region() {

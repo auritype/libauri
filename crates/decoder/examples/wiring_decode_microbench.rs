@@ -56,9 +56,7 @@ fn measure(engine: &DecodeEngine, cfg: &CoreConfig, input: &str, iters: usize) -
 fn main() {
     let path = resolve_pinyin_dict_path().expect("AURI_LEXICON_ROOT / runtime data lexicon");
     let engine = DecodeEngine::new();
-    engine
-        .load_dict(path.to_str().unwrap())
-        .expect("load dict");
+    engine.load_dict(path.to_str().unwrap()).expect("load dict");
     let cfg = CoreConfig::default();
     println!("lexicon={}", path.display());
     println!("== decode (DecodeEngine, limit=9, warm) ==");

@@ -140,8 +140,7 @@ pub(super) fn reorder_table_exact_slots(
         if (a.1 - b.1).abs() <= deadband {
             std::cmp::Ordering::Equal
         } else {
-            b.1.partial_cmp(&a.1)
-                .unwrap_or(std::cmp::Ordering::Equal)
+            b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal)
         }
     });
     let taken: Vec<Candidate> = order
@@ -162,8 +161,8 @@ fn apply_sync_rerank(
     plan: &crate::protocol::stage::SyncRerankPlan,
     raw_len: usize,
 ) -> bool {
-    use std::collections::HashMap;
     use crate::foundation::sync_filter_policy::SYNC_DISPLAY_LEXICAL_BLEND;
+    use std::collections::HashMap;
     let scores: HashMap<&str, f32> = plan
         .scores
         .iter()
@@ -185,8 +184,7 @@ fn apply_sync_rerank(
     }
     positions.sort_unstable();
     let fused = |index: usize| -> f32 {
-        scores[merged[index].text.as_str()]
-            + SYNC_DISPLAY_LEXICAL_BLEND * merged[index].weight
+        scores[merged[index].text.as_str()] + SYNC_DISPLAY_LEXICAL_BLEND * merged[index].weight
     };
     let mut order = positions.clone();
     order.sort_by(|&a, &b| {
@@ -701,7 +699,12 @@ impl Scheduler {
             .enumerate()
             .map(|(idx, c)| CandidateEntry::from_candidate(c, idx))
             .collect();
-        let mut state = base_projection_apply(fact, BaseProjection { candidates: entries });
+        let mut state = base_projection_apply(
+            fact,
+            BaseProjection {
+                candidates: entries,
+            },
+        );
         state.remaining_syllables.clear();
         state.candidate.set_char_candidates(std::sync::Arc::new([]));
         state.sentence.clear();
@@ -950,7 +953,8 @@ impl Scheduler {
         } else {
             Vec::new()
         };
-        let userdict: Vec<Candidate> = self.user_words_exact(&decode_input)
+        let userdict: Vec<Candidate> = self
+            .user_words_exact(&decode_input)
             .into_iter()
             .map(|(text, weight)| {
                 let ends = if scheme == crate::protocol::mode::InputScheme::FullPinyin {
@@ -1245,10 +1249,15 @@ impl Scheduler {
                         freeze_candidates = entries
                             .iter()
                             .map(|e| {
-                                Candidate::new(e.text.clone(), e.weight, CandidateSource::Jianpin, 1)
-                                    .with_word_count(1)
-                                    .with_consumed_end(first.len())
-                                    .with_multi_char_word(false)
+                                Candidate::new(
+                                    e.text.clone(),
+                                    e.weight,
+                                    CandidateSource::Jianpin,
+                                    1,
+                                )
+                                .with_word_count(1)
+                                .with_consumed_end(first.len())
+                                .with_multi_char_word(false)
                             })
                             .collect();
                         // Remaining queue is suffix syllables only when frozen prefix exists.
@@ -1267,11 +1276,12 @@ impl Scheduler {
                     }
                 }
                 if !admitted_per_char && freeze_candidates.is_empty() {
-                    freeze_candidates = vec![
-                        Candidate::new(decode_raw.clone(), 0.0, CandidateSource::Viterbi, 0)
-                            .with_word_count(0)
-                            .with_consumed_end(decode_raw.len()),
-                    ];
+                    freeze_candidates =
+                        vec![
+                            Candidate::new(decode_raw.clone(), 0.0, CandidateSource::Viterbi, 0)
+                                .with_word_count(0)
+                                .with_consumed_end(decode_raw.len()),
+                        ];
                 }
             }
             decode_policy::ProjectionMode::RawPassThrough => {
@@ -1769,8 +1779,7 @@ mod table_surface_rerank_tests {
         }
 
         fn with_unknown(self, texts: &[&str]) -> Self {
-            *self.unknown.lock().unwrap() =
-                texts.iter().map(|text| (*text).to_string()).collect();
+            *self.unknown.lock().unwrap() = texts.iter().map(|text| (*text).to_string()).collect();
             self
         }
 
@@ -1865,8 +1874,8 @@ mod table_surface_rerank_tests {
         );
         assert_eq!(merged[0].text, "劳斯莱斯");
 
-        let scorer = FakeScorer::new(&[("花花草草", 2.0), ("劳斯莱斯", 1.0)], 0.05)
-            .with_estimate(u64::MAX);
+        let scorer =
+            FakeScorer::new(&[("花花草草", 2.0), ("劳斯莱斯", 1.0)], 0.05).with_estimate(u64::MAX);
         apply_table_surface_rerank(
             &mut merged,
             "aaaa",

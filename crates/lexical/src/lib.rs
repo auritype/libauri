@@ -8,13 +8,13 @@
 //!
 //! 铁律：lexical **无 Ranking 语义**（A6）；只做高效结构访问。
 
+pub use auri_protocol::lexical::rank::cmp_rank_fields;
 /// Cursor / key contract — canonical definitions live in `auri-protocol`.
 pub use auri_protocol::lexical::{
     cursor, in_prefix_range, is_valid_pinyin, is_valid_prefix_key, key, lexical_key_cmp,
     prefix_upper_bound, record, LexicalBatch, LexicalKey, LexicalPrefixQuery, LexicalRecordRef,
     LexicalRow, PageInterval, PrefixKey,
 };
-pub use auri_protocol::lexical::rank::cmp_rank_fields;
 
 pub mod dict_handle;
 pub mod hot_cache;

@@ -418,7 +418,6 @@ impl MockPresent {
     }
 }
 
-
 impl DecodeService for MockDecode {
     fn load_dict(&self, path: &str) -> Result<(), String> {
         MockDecode::load_dict(self, path)

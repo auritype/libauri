@@ -58,7 +58,11 @@ fn audit(root: &PathBuf) -> Result<(), String> {
             || c.pinyin.len() > 4
             || !c.pinyin.bytes().all(|b| b.is_ascii_lowercase())
         {
-            return Err(format!("{} row {i}: bad code {:?}", root.display(), c.pinyin));
+            return Err(format!(
+                "{} row {i}: bad code {:?}",
+                root.display(),
+                c.pinyin
+            ));
         }
         if c.pinyin < prev {
             return Err(format!(
@@ -76,7 +80,10 @@ fn audit(root: &PathBuf) -> Result<(), String> {
                 c.text
             ));
         }
-        if c.text.is_empty() || c.text.chars().any(is_pua) || c.text.chars().any(is_excluded_radical) {
+        if c.text.is_empty()
+            || c.text.chars().any(is_pua)
+            || c.text.chars().any(is_excluded_radical)
+        {
             return Err(format!("{} row {i} {}: bad text", root.display(), c.pinyin));
         }
         if c.text.chars().count() == 1 {

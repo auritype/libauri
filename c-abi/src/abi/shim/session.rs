@@ -16,9 +16,9 @@ use core::ffi::c_void;
 use auri_capabilities::platform::CapabilitySnapshot;
 use auri_config::{AppIdentityPaths, AppIdentityTables, ConfigContext};
 
+use auri_decoder::TableDecodeService;
 use kernel::protocol::epoch::{EventId, EventIdWindow, SessionId};
 use kernel::protocol::event::{CommandEvent, CoreEvent};
-use auri_decoder::TableDecodeService;
 use kernel::protocol::stage::{DecodeService, PhoneticOps};
 use kernel::protocol::table::WUBI_PROFILE;
 use kernel::runtime::scheduler::{CompositionPipeline, PENDING_FRAME_READY_LIMIT};
@@ -152,7 +152,8 @@ impl Session {
 
         let emoji_catalog = crate::composition::bootstrap::shared_emoji_catalog(&config_ctx);
         let is_table = input_method == crate::abi::AURI_INPUT_METHOD_WUBI;
-        let (decode_service, pipeline): (Arc<dyn DecodeService>, CompositionPipeline) = if is_table {
+        let (decode_service, pipeline): (Arc<dyn DecodeService>, CompositionPipeline) = if is_table
+        {
             let table = config_ctx.core_config().wubi.variant;
             let root = match crate::composition::bootstrap::resolve_lexicon_root_for(
                 &config_ctx,
@@ -1624,16 +1625,16 @@ mod tests {
     }
 
     fn inject_cloud_sentence(session: &Session, text: &str, score: f32) -> bool {
-        session.scheduler.on_core_event(CoreEvent::AsyncResult(
-            AsyncResultEvent::CloudResult {
+        session
+            .scheduler
+            .on_core_event(CoreEvent::AsyncResult(AsyncResultEvent::CloudResult {
                 intent: IntentToken(0),
                 revision: CompositionRevision(2),
                 core_epoch: CoreEpoch(7),
                 effect_level: Some(EffectLevel::L0CurrentUi),
                 candidates: vec![(text.into(), score)],
                 ttl_ms: None,
-            },
-        ))
+            }))
     }
 
     #[test]
@@ -1691,7 +1692,11 @@ mod tests {
         assert!(inject_cloud_sentence(&session, "你好嘛", 0.9));
         assert!(session.scheduler.take_enhancement_pending());
         session.dispatch_host_ops_after_frame(1);
-        assert_eq!(READY_COUNT.load(Ordering::SeqCst), 0, "v4 无 frame_ready 回调");
+        assert_eq!(
+            READY_COUNT.load(Ordering::SeqCst),
+            0,
+            "v4 无 frame_ready 回调"
+        );
         let state = session.scheduler.store().get();
         assert_eq!(state.candidates()[0].text, "你好吗");
         assert!(state.speculative_slot().is_none());

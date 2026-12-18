@@ -673,8 +673,7 @@ impl Scheduler {
             if !state.preedit.is_empty() {
                 return None;
             }
-            let keep_kp_decimal =
-                k.keyval == crate::runtime::keyval::XK_KP_DECIMAL && typed == '.';
+            let keep_kp_decimal = k.keyval == crate::runtime::keyval::XK_KP_DECIMAL && typed == '.';
             let text = if keep_kp_decimal {
                 "."
             } else {

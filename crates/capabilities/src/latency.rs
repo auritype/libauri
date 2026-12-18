@@ -31,7 +31,7 @@ impl LatencyTracker {
         }
     }
 
-   /// 记录一次延迟测量值
+    /// 记录一次延迟测量值
     pub fn record(&self, latency_ms: u16) {
         let idx = self.index.fetch_add(1, Ordering::Relaxed) as usize % Self::WINDOW_SIZE;
         self.history[idx].store(latency_ms, Ordering::Relaxed);

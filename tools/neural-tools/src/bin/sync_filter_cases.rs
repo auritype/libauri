@@ -47,9 +47,7 @@ struct Args {
 fn parse_args() -> Result<Args, String> {
     let mut model = std::env::var("AURI_4M_MODEL")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| {
-            PathBuf::from("/usr/share/auritype/models/auri-rerank-4m.safetensors")
-        });
+        .unwrap_or_else(|_| PathBuf::from("/usr/share/auritype/models/auri-rerank-4m.safetensors"));
     let mut corpus = None;
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {

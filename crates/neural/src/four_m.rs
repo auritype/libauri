@@ -384,7 +384,10 @@ mod tests {
         )
         .err()
         .expect("mismatched digest must be rejected");
-        assert!(err.contains("model hash mismatch"), "unexpected error: {err}");
+        assert!(
+            err.contains("model hash mismatch"),
+            "unexpected error: {err}"
+        );
     }
 }
 

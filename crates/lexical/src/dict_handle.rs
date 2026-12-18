@@ -134,11 +134,7 @@ impl DictHandle {
         self.lex.query_prefix_quality_n(prefix, n)
     }
 
-    pub fn query_exact_quality(
-        &self,
-        code: &str,
-        n: usize,
-    ) -> (Vec<HotCandidate>, QueryQuality) {
+    pub fn query_exact_quality(&self, code: &str, n: usize) -> (Vec<HotCandidate>, QueryQuality) {
         self.lex.query_exact_quality_n(code, n)
     }
 
@@ -253,10 +249,7 @@ impl DictHandle {
 }
 
 /// Resolve `<root>/<code_space>` if it is a release root containing `manifest.json`.
-pub fn resolve_code_space_dir(
-    root: impl AsRef<Path>,
-    code_space: CodeSpace,
-) -> Option<PathBuf> {
+pub fn resolve_code_space_dir(root: impl AsRef<Path>, code_space: CodeSpace) -> Option<PathBuf> {
     let path = root.as_ref().join(code_space.as_str());
     is_release_root(&path).then_some(path)
 }

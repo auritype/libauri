@@ -39,7 +39,9 @@ pub struct HelperConfig {
 pub fn load(explicit: Option<&Path>) -> Result<HelperConfig, ConfigError> {
     let paths = ProfilePaths::discover();
     let user = explicit.map(Path::to_path_buf).unwrap_or(paths.config_file);
-    load_from(Some(&paths.system_template), &user, |k| std::env::var(k).ok())
+    load_from(Some(&paths.system_template), &user, |k| {
+        std::env::var(k).ok()
+    })
 }
 
 /// Pure-ish core (explicit paths + env lookup) for tests.
@@ -73,13 +75,20 @@ pub fn load_from(
     Ok(cfg)
 }
 
-fn apply_env(llm: &mut LlmConfig, env: &impl Fn(&str) -> Option<String>) -> Result<(), ConfigError> {
+fn apply_env(
+    llm: &mut LlmConfig,
+    env: &impl Fn(&str) -> Option<String>,
+) -> Result<(), ConfigError> {
     let get = |k: &str| env(k).filter(|v| !v.trim().is_empty());
     if let Some(v) = get("AURI_LLM_ENABLED") {
         llm.enabled = match v.trim().to_ascii_lowercase().as_str() {
             "1" | "true" | "yes" | "on" => true,
             "0" | "false" | "no" | "off" => false,
-            _ => return Err(ConfigError::Env { var: "AURI_LLM_ENABLED" }),
+            _ => {
+                return Err(ConfigError::Env {
+                    var: "AURI_LLM_ENABLED",
+                })
+            }
         };
     }
     if let Some(v) = get("AURI_LLM_PROVIDER") {
@@ -92,10 +101,9 @@ fn apply_env(llm: &mut LlmConfig, env: &impl Fn(&str) -> Option<String>) -> Resu
         llm.model = v.trim().to_string();
     }
     if let Some(v) = get("AURI_LLM_TIMEOUT_SECS") {
-        llm.timeout_secs = v
-            .trim()
-            .parse()
-            .map_err(|_| ConfigError::Env { var: "AURI_LLM_TIMEOUT_SECS" })?;
+        llm.timeout_secs = v.trim().parse().map_err(|_| ConfigError::Env {
+            var: "AURI_LLM_TIMEOUT_SECS",
+        })?;
     }
     Ok(())
 }
@@ -106,8 +114,10 @@ mod tests {
     use std::collections::HashMap;
 
     fn env(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
-        let m: HashMap<String, String> =
-            pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let m: HashMap<String, String> = pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
         move |k| m.get(k).cloned()
     }
 
@@ -124,7 +134,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let sys = dir.path().join("sys.toml");
         let user = dir.path().join("config.toml");
-        std::fs::write(&sys, "[llm]\nenabled = true\nmodel = \"sys-model\"\ntimeout_secs = 9\n").unwrap();
+        std::fs::write(
+            &sys,
+            "[llm]\nenabled = true\nmodel = \"sys-model\"\ntimeout_secs = 9\n",
+        )
+        .unwrap();
         std::fs::write(
             &user,
             "[llm]\nprovider = \"local\"\napi_url = \"http://127.0.0.1:1/v1/chat/completions\"\n\
@@ -132,7 +146,10 @@ mod tests {
         )
         .unwrap();
         let cfg = load_from(Some(&sys), &user, env(&[("AURI_LLM_MODEL", "env-model")])).unwrap();
-        assert!(cfg.llm.enabled, "system value survives a user overlay that omits it");
+        assert!(
+            cfg.llm.enabled,
+            "system value survives a user overlay that omits it"
+        );
         assert_eq!(cfg.llm.provider, "local");
         assert_eq!(cfg.llm.model, "env-model");
         assert_eq!(cfg.llm.timeout_secs, 9);
@@ -147,7 +164,11 @@ mod tests {
         let cfg = load_from(
             None,
             &none,
-            env(&[("AURI_LLM_ENABLED", "yes"), ("AURI_LLM_API_URL", "http://x/v1"), ("AURI_LLM_TIMEOUT_SECS", "3")]),
+            env(&[
+                ("AURI_LLM_ENABLED", "yes"),
+                ("AURI_LLM_API_URL", "http://x/v1"),
+                ("AURI_LLM_TIMEOUT_SECS", "3"),
+            ]),
         )
         .unwrap();
         assert!(cfg.llm.enabled);
@@ -155,7 +176,9 @@ mod tests {
         assert_eq!(cfg.llm.timeout_secs, 3);
         assert!(matches!(
             load_from(None, &none, env(&[("AURI_LLM_ENABLED", "maybe")])),
-            Err(ConfigError::Env { var: "AURI_LLM_ENABLED" })
+            Err(ConfigError::Env {
+                var: "AURI_LLM_ENABLED"
+            })
         ));
     }
 

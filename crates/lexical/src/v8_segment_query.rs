@@ -10,14 +10,16 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use crate::v8_page_cursor::{
+    query_fingerprint, Page, PageCursorV1, PageError, SegmentSnapshot, SnapshotIdentity,
+};
+use crate::v8_wm_section::{
+    map_segment_file, segment_from_bytes, OpenError, SegmentBytes, SegmentWm,
+};
 use auri_static_store::aurilex::{
     FileHeaderV1, SectionEntryV1, SEC_CODE_DICT, SEC_CODE_DICT_L0, SEC_RECORD_TABLE,
     SEC_SHORT_PREFIX_ROWS, SEC_SHORT_PREFIX_ROW_OFF, SEC_SHORT_PREFIX_SLOT, SEC_TEXT_POOL,
 };
-use crate::v8_page_cursor::{
-    query_fingerprint, Page, PageCursorV1, PageError, SegmentSnapshot, SnapshotIdentity,
-};
-use crate::v8_wm_section::{map_segment_file, segment_from_bytes, OpenError, SegmentBytes, SegmentWm};
 
 pub const RECORD_BYTES: usize = 16;
 const L0_ENTRIES: usize = 27 + 676;
@@ -145,14 +147,18 @@ impl CodeDictIndex {
         for q in 0..head_pages {
             first_block.push(rd_u32(l1, 4 + q * 8));
             let so = rd_u32(l1, 8 + q * 8) as usize;
-            let len = *blob.get(so).ok_or(QueryError::CodeDict("L1 head out of bounds"))?;
+            let len = *blob
+                .get(so)
+                .ok_or(QueryError::CodeDict("L1 head out of bounds"))?;
             if so + 1 + len as usize > blob.len() {
                 return Err(QueryError::CodeDict("L1 head out of bounds"));
             }
             l1_heads.push(((so + 1) as u32, len));
         }
         if first_block[0] != 0 || first_block.windows(2).any(|w| w[0] >= w[1]) {
-            return Err(QueryError::CodeDict("L1 first_block not strictly increasing"));
+            return Err(QueryError::CodeDict(
+                "L1 first_block not strictly increasing",
+            ));
         }
         Ok(Self {
             base,
@@ -198,7 +204,8 @@ impl CodeDictIndex {
             return 0;
         }
         let qi = a - 1;
-        let page = &s[self.heads_off + qi * CODE_DICT_PAGE..self.heads_off + (qi + 1) * CODE_DICT_PAGE];
+        let page =
+            &s[self.heads_off + qi * CODE_DICT_PAGE..self.heads_off + (qi + 1) * CODE_DICT_PAGE];
         let count = rd_u16(page, 0) as usize;
         st.logical_bytes += 2;
         let (mut lo, mut hi) = (0usize, count);
@@ -246,8 +253,13 @@ impl CodeDictIndex {
         let s = &map[self.base..];
         let j = i / self.b;
         let q = self.first_block.partition_point(|&fb| fb <= j) - 1;
-        let page = &s[self.heads_off + q * CODE_DICT_PAGE..self.heads_off + (q + 1) * CODE_DICT_PAGE];
-        let (bo, head) = Self::entry(page, (j - self.first_block[q]) as usize, &mut QueryStats::default());
+        let page =
+            &s[self.heads_off + q * CODE_DICT_PAGE..self.heads_off + (q + 1) * CODE_DICT_PAGE];
+        let (bo, head) = Self::entry(
+            page,
+            (j - self.first_block[q]) as usize,
+            &mut QueryStats::default(),
+        );
         let mut cur = head.to_vec();
         let mut pos = self.body_off + bo as usize;
         for _ in 0..i % self.b {
@@ -310,7 +322,9 @@ impl V8Segment {
         header: FileHeaderV1,
         sections: Vec<SectionEntryV1>,
     ) -> Result<Self, QueryError> {
-        let wm = Arc::new(SegmentWm::open_mapped(Arc::clone(&map), &sections).map_err(QueryError::Open)?);
+        let wm = Arc::new(
+            SegmentWm::open_mapped(Arc::clone(&map), &sections).map_err(QueryError::Open)?,
+        );
         let identity = SnapshotIdentity::new(
             header.segment_uuid,
             header.generation,
@@ -338,7 +352,9 @@ impl V8Segment {
         let text = find(&sections, SEC_TEXT_POOL)?;
         let record_count = rec.length as usize / RECORD_BYTES;
         if code_dict.n as u64 != header.record_count || record_count as u64 != header.record_count {
-            return Err(QueryError::CodeDict("record_count disagrees across sections"));
+            return Err(QueryError::CodeDict(
+                "record_count disagrees across sections",
+            ));
         }
         Ok(Self {
             l0_off: l0.offset as usize,
@@ -407,9 +423,9 @@ impl V8Segment {
 
     fn lb(&self, p: &[u8], st: &mut QueryStats) -> u32 {
         let short = p.len() <= 2
-            && p.iter().enumerate().all(|(i, c)| {
-                c.is_ascii_lowercase() || (*c == b'{' && i + 1 == p.len())
-            });
+            && p.iter()
+                .enumerate()
+                .all(|(i, c)| c.is_ascii_lowercase() || (*c == b'{' && i + 1 == p.len()));
         if short {
             self.short_lb(p, st)
         } else {
@@ -515,7 +531,8 @@ impl V8Segment {
         if i >= self.record_count {
             return Err(QueryError::BadRecord(lex));
         }
-        let r = &self.map[self.record_off + i * RECORD_BYTES..self.record_off + (i + 1) * RECORD_BYTES];
+        let r =
+            &self.map[self.record_off + i * RECORD_BYTES..self.record_off + (i + 1) * RECORD_BYTES];
         let aux = rd_u32(r, 0);
         let off = rd_u32(r, 4) as usize;
         let len = rd_u16(r, 8) as usize;
@@ -551,7 +568,11 @@ impl V8Segment {
         }
         let rec = self.record_off + i * RECORD_BYTES;
         let r = &self.map[rec..rec + RECORD_BYTES];
-        Some((rec, self.text_off + rd_u32(r, 4) as usize, rd_u16(r, 8) as usize))
+        Some((
+            rec,
+            self.text_off + rd_u32(r, 4) as usize,
+            rd_u16(r, 8) as usize,
+        ))
     }
 
     fn account_lex(&self, lex: &[u32], st: &mut QueryStats) {
@@ -569,7 +590,11 @@ impl V8Segment {
     }
 
     /// Top-K decoded candidates (design §4.5).
-    pub fn top_k(&self, p: &[u8], k: usize) -> Result<(Vec<Candidate<'_>>, QueryStats), QueryError> {
+    pub fn top_k(
+        &self,
+        p: &[u8],
+        k: usize,
+    ) -> Result<(Vec<Candidate<'_>>, QueryStats), QueryError> {
         let mut st = QueryStats::default();
         let lex = self.top_k_lex(p, k, &mut st);
         let mut out = Vec::with_capacity(lex.len());
@@ -597,7 +622,13 @@ impl V8Segment {
             next_cursor,
         } = self
             .snapshot
-            .read_page(query_fingerprint(p), lo as usize, hi as usize, limit, cursor)
+            .read_page(
+                query_fingerprint(p),
+                lo as usize,
+                hi as usize,
+                limit,
+                cursor,
+            )
             .map_err(QueryError::Page)?;
         self.account_lex(&lex_ordinals, &mut st);
         let mut out = Vec::with_capacity(lex_ordinals.len());
@@ -662,10 +693,17 @@ mod tests {
         }
         for p in &prefixes {
             let want = brute_range(&codes, p);
-            assert_eq!(seg.prefix_range(p), want, "L0 {:?}", String::from_utf8_lossy(p));
+            assert_eq!(
+                seg.prefix_range(p),
+                want,
+                "L0 {:?}",
+                String::from_utf8_lossy(p)
+            );
             let mut st = QueryStats::default();
             let lo = seg.code_dict.lb(&seg.map, p, &mut st);
-            let hi = seg.code_dict.lb(&seg.map, &prefix_successor(p).unwrap(), &mut st);
+            let hi = seg
+                .code_dict
+                .lb(&seg.map, &prefix_successor(p).unwrap(), &mut st);
             assert_eq!((lo, hi), want, "CODE_DICT {:?}", String::from_utf8_lossy(p));
         }
         // Long prefixes: every 7919th code truncated to 3..=len, plus absent ones.
@@ -675,7 +713,13 @@ mod tests {
                 assert_eq!(seg.prefix_range(p), brute_range(&codes, p), "i={i} l={l}");
             }
         }
-        for p in [&b"zzzzzz"[..], b"aaaaaaaaaaaa", b"qqq", b"vvv", b"zhongguoq"] {
+        for p in [
+            &b"zzzzzz"[..],
+            b"aaaaaaaaaaaa",
+            b"qqq",
+            b"vvv",
+            b"zhongguoq",
+        ] {
             assert_eq!(seg.prefix_range(p), brute_range(&codes, p));
         }
         assert_eq!(seg.prefix_range(b"zh"), (2_050_361, 2_165_669));
@@ -729,7 +773,10 @@ mod tests {
             }
         }
         assert!(rows > 150);
-        assert!(seg.first_screen(b"zho", &mut QueryStats::default()).unwrap().is_none());
+        assert!(seg
+            .first_screen(b"zho", &mut QueryStats::default())
+            .unwrap()
+            .is_none());
     }
 
     #[test]
@@ -739,8 +786,13 @@ mod tests {
         for i in (0..codes.len()).step_by(997).chain([0, codes.len() - 1]) {
             let c = seg.code(i as u32).unwrap();
             assert_eq!(c, codes[i], "lex {i}");
-            let text = seg.record_with(i as u32, &mut QueryStats::default()).unwrap().text;
-            let got = seg.resolve_identity(std::str::from_utf8(&c).unwrap(), text).unwrap();
+            let text = seg
+                .record_with(i as u32, &mut QueryStats::default())
+                .unwrap()
+                .text;
+            let got = seg
+                .resolve_identity(std::str::from_utf8(&c).unwrap(), text)
+                .unwrap();
             // Same (code, text) may not repeat after dedup, so identity is unique.
             assert_eq!(got, i as u32);
         }

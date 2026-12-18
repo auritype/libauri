@@ -1243,8 +1243,8 @@ fn idle_tab_falls_back_to_committed_history_when_surrounding_empty() {
 
     assert!(sched.process_protocol_key(mk_key('\t', 0xFF09)));
     let rx = rec._ai_rx.lock().unwrap().take().expect("ai_rx");
-    let req = as_continuation(rx.try_recv().expect("continuation job"))
-        .expect("continuation payload");
+    let req =
+        as_continuation(rx.try_recv().expect("continuation job")).expect("continuation payload");
     assert_eq!(req.left, "今天天气不错");
 }
 

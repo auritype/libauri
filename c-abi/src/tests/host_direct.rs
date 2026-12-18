@@ -98,8 +98,7 @@ fn password_hint_stays_native_mode_field() {
         let mut sid = 0u64;
         assert_eq!(auri_create_session(rt, &mut sid), AURI_SUCCESS);
         activate_ibus_caps(rt, sid);
-        let frame =
-            &*auri_e_content_type_changed(rt, sid, 1, AURI_HINT_PASSWORD, 0, AURI_DIR_AUTO);
+        let frame = &*auri_e_content_type_changed(rt, sid, 1, AURI_HINT_PASSWORD, 0, AURI_DIR_AUTO);
         assert!(
             is_native(frame),
             "Password/Secret must not write InputMode::Direct"

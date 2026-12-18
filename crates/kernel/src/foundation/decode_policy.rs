@@ -952,12 +952,7 @@ pub fn has_phrase_or_ladder(candidates: &[Candidate], raw_len: usize) -> bool {
         return false;
     }
     candidates.iter().any(|candidate| {
-        if candidate.text.is_empty()
-            || candidate
-                .text
-                .chars()
-                .any(|ch| ch.is_ascii_alphabetic())
-        {
+        if candidate.text.is_empty() || candidate.text.chars().any(|ch| ch.is_ascii_alphabetic()) {
             return false;
         }
         let end = if candidate.consumed_end == 0 {
@@ -968,8 +963,7 @@ pub fn has_phrase_or_ladder(candidates: &[Candidate], raw_len: usize) -> bool {
         if has_full_coverage(end, raw_len, &candidate.text) {
             return true;
         }
-        is_truncated_prefix(end, raw_len, &candidate.text)
-            && candidate.text.chars().count() > 1
+        is_truncated_prefix(end, raw_len, &candidate.text) && candidate.text.chars().count() > 1
     })
 }
 
@@ -1835,18 +1829,9 @@ mod tests {
             space_action(&t, "fdsf", "房地产开发", 4, 1, true, false, true),
             SpaceAction::CommitFull
         );
-        assert_eq!(
-            leading_open_initial(&t, "fdsf"),
-            Some("f")
-        );
-        assert_eq!(
-            leading_open_initial(&t, "zhrm"),
-            Some("z")
-        );
-        assert_eq!(
-            leading_open_initial(&t, "zhren"),
-            Some("zh")
-        );
+        assert_eq!(leading_open_initial(&t, "fdsf"), Some("f"));
+        assert_eq!(leading_open_initial(&t, "zhrm"), Some("z"));
+        assert_eq!(leading_open_initial(&t, "zhren"), Some("zh"));
         assert_eq!(
             candidate_pool_limit_for_input(&t, "fdsf", 200),
             NON_SINGLE_CANDIDATE_CAP + SINGLE_SYLLABLE_ENUM_LIMIT

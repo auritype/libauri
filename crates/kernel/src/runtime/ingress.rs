@@ -62,8 +62,7 @@ pub(crate) fn insert_text_for_key(
         return None;
     }
     if rules.is_table()
-        && (k.key_char.is_ascii_alphabetic()
-            || (k.key_char == '\'' && !state.preedit.is_empty()))
+        && (k.key_char.is_ascii_alphabetic() || (k.key_char == '\'' && !state.preedit.is_empty()))
     {
         // Table rules live in reduce_key so max-length/overflow/selection
         // cannot be bypassed by the pinyin InsertText shortcut.
@@ -575,7 +574,12 @@ mod tests {
             );
         }
         let hit = assemble_key('1', 0x0031, 0x0031, Default::default(), false);
-        assert!(determine_handled_key(&st, &hit, &policy, CompositionRules::Phonetic));
+        assert!(determine_handled_key(
+            &st,
+            &hit,
+            &policy,
+            CompositionRules::Phonetic
+        ));
     }
 
     #[test]
@@ -643,7 +647,10 @@ mod tests {
             "组合期间空格不得判为 PassedThrough"
         );
         assert!(ft.effects.contains(&Command::Commit("上hng".into())));
-        assert!(!ft.effects.iter().any(|c| matches!(c, Command::ForwardKey(_))));
+        assert!(!ft
+            .effects
+            .iter()
+            .any(|c| matches!(c, Command::ForwardKey(_))));
         assert!(ft.state.preedit.is_empty());
     }
 

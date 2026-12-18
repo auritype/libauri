@@ -101,7 +101,8 @@ fn recommend_sentence_returns_one_clean_sentence_and_maps_failures() {
     let server = mock_server::MockServer::new(vec![(200, ok.into())]);
     let client = test_client(config_with(&server.addr));
     let cancel = AtomicBool::new(false);
-    let got = run_async(client.recommend_sentence("jin tian tian qi", "左", "右", &cancel)).unwrap();
+    let got =
+        run_async(client.recommend_sentence("jin tian tian qi", "左", "右", &cancel)).unwrap();
     assert_eq!(got.len(), 1);
     assert_eq!(got[0].text, "今天天气很好");
     assert_eq!(server.request_count(), 1);

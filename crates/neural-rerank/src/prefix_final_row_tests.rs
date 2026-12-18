@@ -30,13 +30,7 @@ fn baseline_prefix(model: &SentenceModel, tokens: &[u32]) -> Prefix<'static> {
             0
         };
         let start = first * n_embd;
-        let attended = model.attention(
-            &query[start..],
-            &k,
-            &v,
-            tokens.len() - first,
-            first,
-        );
+        let attended = model.attention(&query[start..], &k, &v, tokens.len() - first, first);
         let projected = linear(&attended, &block.proj_weight, n_embd, n_embd);
         for (slot, value) in x[start..].iter_mut().zip(projected) {
             *slot += value;

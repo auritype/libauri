@@ -26,11 +26,17 @@ pub fn register() -> SessionId {
 }
 
 pub fn unregister(id: SessionId) {
-    live().lock().unwrap_or_else(|e| e.into_inner()).remove(&id.0);
+    live()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&id.0);
 }
 
 pub fn is_live(id: SessionId) -> bool {
-    live().lock().unwrap_or_else(|e| e.into_inner()).contains(&id.0)
+    live()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .contains(&id.0)
 }
 
 #[cfg(test)]

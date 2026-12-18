@@ -1379,7 +1379,10 @@ fn session_ex_wubi_uses_table_candidates() {
         } else {
             read_auri_string(&(*fourth.preedit).text).unwrap_or_default()
         };
-        assert!(preedit4.is_empty(), "auto-committed table buffer must be empty");
+        assert!(
+            preedit4.is_empty(),
+            "auto-committed table buffer must be empty"
+        );
         let n4 = if fourth.candidates.is_null() {
             0
         } else {

@@ -117,7 +117,10 @@ fn run_daemon(cli: &Cli) -> u8 {
             };
         }
     };
-    let rt = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+    let rt = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
         Ok(rt) => rt,
         Err(e) => {
             error!("runtime: {e}");
@@ -130,7 +133,8 @@ fn run_daemon(cli: &Cli) -> u8 {
     };
     info!(
         "serving socket={} activated={} llm_ready={} idle_exit={:?}",
-        path.as_deref().map_or("<inherited>".into(), |p| p.display().to_string()),
+        path.as_deref()
+            .map_or("<inherited>".into(), |p| p.display().to_string()),
         !bound.owns_socket,
         cfg.llm.is_ready(),
         opts.idle_exit
@@ -171,7 +175,10 @@ async fn shutdown_signal() {
 }
 
 fn run_credential(cli: &Cli, action: &CredAction) -> u8 {
-    let rt = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+    let rt = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
         Ok(rt) => rt,
         Err(e) => {
             eprintln!("auritype-cloud-helper: runtime: {e}");
@@ -180,9 +187,9 @@ fn run_credential(cli: &Cli, action: &CredAction) -> u8 {
     };
     let result: Result<Option<&'static str>, CmdError> = rt.block_on(async {
         match action {
-            CredAction::Store { provider } => {
-                credential::store(provider, std::io::stdin().lock()).await.map(|()| None)
-            }
+            CredAction::Store { provider } => credential::store(provider, std::io::stdin().lock())
+                .await
+                .map(|()| None),
             CredAction::Delete { provider } => credential::delete(provider).await.map(|()| None),
             CredAction::Status { provider } => {
                 let state = credential::status(provider).await?;
@@ -198,7 +205,9 @@ fn run_credential(cli: &Cli, action: &CredAction) -> u8 {
                     .clone()
                     .or_else(|| cli.config.clone())
                     .unwrap_or_else(|| auri_config::ProfilePaths::discover().config_file);
-                credential::migrate_legacy(&path).await.map(|m| Some(m.word()))
+                credential::migrate_legacy(&path)
+                    .await
+                    .map(|m| Some(m.word()))
             }
         }
     });

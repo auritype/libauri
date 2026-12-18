@@ -1885,16 +1885,9 @@ mod tests {
         );
         assert_eq!(scheme_from_tag("wubi"), None);
         assert_ne!(scheme_from_tag("sp"), scheme_from_tag("sp.mspy"));
-        assert_eq!(
-            scheme_tag(InputScheme::Table(TableId::Wubi86)),
-            "wubi86"
-        );
-        assert_eq!(
-            scheme_tag(InputScheme::Table(TableId::Wubi98)),
-            "wubi98"
-        );
+        assert_eq!(scheme_tag(InputScheme::Table(TableId::Wubi86)), "wubi86");
+        assert_eq!(scheme_tag(InputScheme::Table(TableId::Wubi98)), "wubi98");
     }
-
 
     struct TestServer {
         shutdown: Arc<AtomicBool>,

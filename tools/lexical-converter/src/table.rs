@@ -170,7 +170,12 @@ pub fn read_char_freq(path: &Path) -> Result<HashMap<char, u32>> {
     Ok(out)
 }
 
-pub fn build_table(code_space: CodeSpace, rows: Vec<TableRow>, common: &HashSet<char>, freq86: &HashMap<char, u32>) -> TableBuild {
+pub fn build_table(
+    code_space: CodeSpace,
+    rows: Vec<TableRow>,
+    common: &HashSet<char>,
+    freq86: &HashMap<char, u32>,
+) -> TableBuild {
     let mut stats = TableCleanStats {
         raw_rows: rows.len(),
         ..Default::default()
@@ -216,14 +221,19 @@ pub fn build_table(code_space: CodeSpace, rows: Vec<TableRow>, common: &HashSet<
         CodeSpace::Wubi98 => {
             let max_freq86 = freq86.values().copied().max().unwrap_or(0);
             let max_ln = (max_freq86 as f64 + 1.0).ln().max(f64::EPSILON);
-            let common_rows: Vec<&TableRow> = cleaned.iter().filter(|r| common.contains(&first_char(&r.text))).collect();
-            let rare_rows: Vec<&TableRow> = cleaned.iter().filter(|r| !common.contains(&first_char(&r.text))).collect();
+            let common_rows: Vec<&TableRow> = cleaned
+                .iter()
+                .filter(|r| common.contains(&first_char(&r.text)))
+                .collect();
+            let rare_rows: Vec<&TableRow> = cleaned
+                .iter()
+                .filter(|r| !common.contains(&first_char(&r.text)))
+                .collect();
             let common_n = common_rows.len().max(1);
             for (i, row) in common_rows.iter().enumerate() {
                 let ch = first_char(&row.text);
                 let freq = if let Some(w) = freq86.get(&ch).copied().filter(|&w| w > 0) {
-                    32768u32
-                        + ((w as f64 + 1.0).ln() / max_ln * 32767.0).round() as u32
+                    32768u32 + ((w as f64 + 1.0).ln() / max_ln * 32767.0).round() as u32
                 } else {
                     16384u32 + (((common_n - i) as f64 / common_n as f64) * 16383.0).round() as u32
                 };
@@ -246,7 +256,10 @@ pub fn build_table(code_space: CodeSpace, rows: Vec<TableRow>, common: &HashSet<
     }
     stats.dropped_duplicate = cleaned_count_after(&stats, entries.len());
     stats.entries = entries.len();
-    stats.common_entries = entries.iter().filter(|e| common.contains(&first_char(&e.text))).count();
+    stats.common_entries = entries
+        .iter()
+        .filter(|e| common.contains(&first_char(&e.text)))
+        .count();
     stats.rare_entries = stats.entries.saturating_sub(stats.common_entries);
     TableBuild { entries, stats }
 }
@@ -307,8 +320,16 @@ mod tests {
     #[test]
     fn wubi98_prefers_shared_86_frequency() {
         let rows = vec![
-            TableRow { text: "佻".into(), code: "wqiy".into(), raw_weight: 998702 },
-            TableRow { text: "你".into(), code: "wqiy".into(), raw_weight: 998701 },
+            TableRow {
+                text: "佻".into(),
+                code: "wqiy".into(),
+                raw_weight: 998702,
+            },
+            TableRow {
+                text: "你".into(),
+                code: "wqiy".into(),
+                raw_weight: 998701,
+            },
         ];
         let common: HashSet<char> = ['佻', '你'].into_iter().collect();
         let freq86: HashMap<char, u32> = [('你', 492_524u32)].into_iter().collect();
@@ -319,9 +340,13 @@ mod tests {
     }
 
     fn effective_freq(built: &TableBuild, text: &str) -> u16 {
-        built.entries.iter().find(|e| e.text == text).map(|e| e.freq).unwrap_or(0)
+        built
+            .entries
+            .iter()
+            .find(|e| e.text == text)
+            .map(|e| e.freq)
+            .unwrap_or(0)
     }
-
 
     fn top(built: &TableBuild, code: &str, n: usize) -> Vec<String> {
         let mut hits: Vec<&LexEntry> = built.entries.iter().filter(|e| e.code == code).collect();

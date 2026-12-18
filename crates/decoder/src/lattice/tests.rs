@@ -1901,18 +1901,17 @@ fn correction_does_not_consume_legal_trailing_syllable() {
         raw("tumu", "土木", 8000),
     ];
     let two_word_dict = dict_of(&two_word_entries);
-    let two_word_decoder =
-        ViterbiDecoder::new(&*two_word_dict, &trie)
-            .with_abbreviation(AbbrevDecodeConfig::default())
-            .with_correction(CorrectionDecodeConfig {
-                policy: CorrectionPolicy {
-                    typo_correction: true,
-                    max_edit_distance: 1,
-                    max_transpositions: 1,
-                    ..CorrectionPolicy::default()
-                },
-                penalty: -3.0,
-            });
+    let two_word_decoder = ViterbiDecoder::new(&*two_word_dict, &trie)
+        .with_abbreviation(AbbrevDecodeConfig::default())
+        .with_correction(CorrectionDecodeConfig {
+            policy: CorrectionPolicy {
+                typo_correction: true,
+                max_edit_distance: 1,
+                max_transpositions: 1,
+                ..CorrectionPolicy::default()
+            },
+            penalty: -3.0,
+        });
     for partial in ["jinrumu", "jinrumul", "jinrumulu"] {
         let partial_res = two_word_decoder.decode(partial, 64);
         let partial_texts: Vec<&str> = partial_res.iter().map(|r| r.text.as_str()).collect();
@@ -3057,7 +3056,12 @@ fn abbrev_fdsf_appends_leading_initial_chars_after_wholes() {
         .filter(|r| r.consumed_end == 1 && r.text.chars().count() == 1)
         .map(|r| r.text.as_str())
         .collect();
-    assert_eq!(chars.first().copied(), Some("发"), "f 的单字按词频: {:?}", &chars[..8]);
+    assert_eq!(
+        chars.first().copied(),
+        Some("发"),
+        "f 的单字按词频: {:?}",
+        &chars[..8]
+    );
     assert_eq!(
         chars.len(),
         64,
@@ -4638,7 +4642,9 @@ fn shoujibaochanwu_keeps_shouji_homophone_sentence() {
         "三词补召应保留收集|包|产物，got {shown:?}"
     );
     assert!(
-        shown.iter().any(|text| *text == "手机包产物" || *text == "手机包"),
+        shown
+            .iter()
+            .any(|text| *text == "手机包产物" || *text == "手机包"),
         "整词先验路径仍应可见: {shown:?}"
     );
 }
@@ -4778,7 +4784,10 @@ fn rare_off_path_long_prefix_filtered_while_exemptions_and_common_words_stay() {
     ];
     ViterbiDecoder::filter_rare_long_prefixes(&mut lex_states, "同前缀回来了", false);
     let lex_texts: Vec<&str> = lex_states.iter().map(|s| s.text.as_str()).collect();
-    assert!(!lex_texts.contains(&"各各他"), "离轨冷僻 3 字词应被剔除: {lex_texts:?}");
+    assert!(
+        !lex_texts.contains(&"各各他"),
+        "离轨冷僻 3 字词应被剔除: {lex_texts:?}"
+    );
     for keep in ["各个", "哥哥", "常见词", "同前缀", "用户词", "最近词"] {
         assert!(lex_texts.contains(&keep), "「{keep}」应保留: {lex_texts:?}");
     }
@@ -4793,9 +4802,15 @@ fn rare_off_path_long_prefix_filtered_while_exemptions_and_common_words_stay() {
     ];
     ViterbiDecoder::filter_rare_long_prefixes(&mut bg_states, "刘阿姨她们在跳舞", true);
     let bg_texts: Vec<&str> = bg_states.iter().map(|s| s.text.as_str()).collect();
-    assert!(!bg_texts.contains(&"各各他"), "Bigram 尺度下离轨极低频 3 字词应剔除: {bg_texts:?}");
+    assert!(
+        !bg_texts.contains(&"各各他"),
+        "Bigram 尺度下离轨极低频 3 字词应剔除: {bg_texts:?}"
+    );
     for keep in ["各个", "中国人", "刘阿姨"] {
-        assert!(bg_texts.contains(&keep), "Bigram 尺度下「{keep}」应保留: {bg_texts:?}");
+        assert!(
+            bg_texts.contains(&keep),
+            "Bigram 尺度下「{keep}」应保留: {bg_texts:?}"
+        );
     }
 }
 

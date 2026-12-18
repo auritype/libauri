@@ -20,9 +20,9 @@ pub use overlay::UserRecordKey;
 pub use reader::{open_mapped, validate_bytes, OpenError, RejectReason, SegmentView};
 pub use section::{
     encode_directory, encoding, known_section_types, parse_directory, retired_section_types,
-    validate_layout, SectionEntryV1, SectionError, DIR_ENTRY_BYTES, PAGE_ALIGN,
-    SEC_BLOCK_CHECKSUM, SEC_CHAR_LEX, SEC_CHAR_RANK_TO_POS, SEC_CHAR_WM_BITS, SEC_CHAR_WM_META,
-    SEC_CODE_DICT, SEC_CODE_DICT_L0, SEC_FOOTER, SEC_INITIALS, SEC_RANK_TO_LEX, SEC_READING_POOL,
+    validate_layout, SectionEntryV1, SectionError, DIR_ENTRY_BYTES, PAGE_ALIGN, SEC_BLOCK_CHECKSUM,
+    SEC_CHAR_LEX, SEC_CHAR_RANK_TO_POS, SEC_CHAR_WM_BITS, SEC_CHAR_WM_META, SEC_CODE_DICT,
+    SEC_CODE_DICT_L0, SEC_FOOTER, SEC_INITIALS, SEC_RANK_TO_LEX, SEC_READING_POOL,
     SEC_RECORD_TABLE, SEC_SHORT_PREFIX_ROWS, SEC_SHORT_PREFIX_ROW_OFF, SEC_SHORT_PREFIX_SLOT,
     SEC_TEXT_POOL, SEC_WAVELET_BITS, SEC_WAVELET_META,
 };

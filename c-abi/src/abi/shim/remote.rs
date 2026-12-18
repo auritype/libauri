@@ -16,9 +16,7 @@ use auri_personalizationd::{Client, Response, Target};
 use auri_segment_habit::SegmentHabitServiceAdapter;
 use kernel::foundation::candidate::Candidate;
 use kernel::protocol::mode::InputScheme;
-use kernel::protocol::stage::{
-    InputHistoryService, RecentUsageSample, SegmentHabitService,
-};
+use kernel::protocol::stage::{InputHistoryService, RecentUsageSample, SegmentHabitService};
 
 fn unique_client_id() -> String {
     let nanos = SystemTime::now()
@@ -117,7 +115,8 @@ impl Rpc {
                 self.habit_dir.as_deref(),
             )? {
                 Response::Hello { generation, .. } => {
-                    self.last_daemon_generation.store(generation, Ordering::Release);
+                    self.last_daemon_generation
+                        .store(generation, Ordering::Release);
                 }
                 Response::Error { message } => {
                     return Err(io::Error::new(io::ErrorKind::PermissionDenied, message));
@@ -145,14 +144,7 @@ impl Rpc {
         self.next_event.fetch_add(1, Ordering::Relaxed) + 1
     }
 
-    fn record_layer(
-        &self,
-        layer: Target,
-        scheme: &str,
-        key: &str,
-        surface: &str,
-        now_ms: u64,
-    ) {
+    fn record_layer(&self, layer: Target, scheme: &str, key: &str, surface: &str, now_ms: u64) {
         self.enqueue(PendingOp::Record {
             client_id: self.client_id.clone(),
             event_id: self.next_event(),
@@ -169,9 +161,7 @@ impl Rpc {
         let mut outbox = self.outbox.lock().unwrap();
         if outbox.len() >= OUTBOX_CAPACITY {
             if let Some(dropped) = outbox.pop_front() {
-                tracing::warn!(
-                    "personalizationd outbox full; dropping oldest operation"
-                );
+                tracing::warn!("personalizationd outbox full; dropping oldest operation");
                 let _ = dropped;
             }
         }
@@ -228,15 +218,21 @@ impl Rpc {
                 }
             };
             match response {
-                Ok(Response::Ack { duplicate, generation, .. }) => {
-                    self.last_daemon_generation.store(generation, Ordering::Release);
+                Ok(Response::Ack {
+                    duplicate,
+                    generation,
+                    ..
+                }) => {
+                    self.last_daemon_generation
+                        .store(generation, Ordering::Release);
                     self.outbox.lock().unwrap().pop_front();
                     if duplicate {
                         tracing::debug!("personalizationd replayed duplicate operation");
                     }
                 }
                 Ok(Response::Inbox { generation, .. }) => {
-                    self.last_daemon_generation.store(generation, Ordering::Release);
+                    self.last_daemon_generation
+                        .store(generation, Ordering::Release);
                     self.outbox.lock().unwrap().pop_front();
                 }
                 Ok(Response::Error { message }) => {
@@ -245,9 +241,7 @@ impl Rpc {
                     self.outbox.lock().unwrap().pop_front();
                 }
                 Ok(other) => {
-                    tracing::warn!(
-                        "personalizationd operation unexpected response: {other:?}"
-                    );
+                    tracing::warn!("personalizationd operation unexpected response: {other:?}");
                     self.outbox.lock().unwrap().pop_front();
                 }
                 Err(_) => return,
@@ -261,8 +255,13 @@ impl Rpc {
         match self.with_client("dismiss", |client| {
             client.dismiss(target, scheme, key, surface)
         }) {
-            Ok(Response::Ack { changed, generation, .. }) => {
-                self.last_daemon_generation.store(generation, Ordering::Release);
+            Ok(Response::Ack {
+                changed,
+                generation,
+                ..
+            }) => {
+                self.last_daemon_generation
+                    .store(generation, Ordering::Release);
                 changed
             }
             Ok(Response::Error { message }) => {
@@ -292,8 +291,13 @@ impl Rpc {
         match self.with_client("forget", |client| {
             client.forget(target, scheme, key, surface)
         }) {
-            Ok(Response::Ack { changed, generation, .. }) => {
-                self.last_daemon_generation.store(generation, Ordering::Release);
+            Ok(Response::Ack {
+                changed,
+                generation,
+                ..
+            }) => {
+                self.last_daemon_generation
+                    .store(generation, Ordering::Release);
                 changed
             }
             Ok(Response::Error { message }) => {
@@ -694,9 +698,8 @@ mod tests {
     #[test]
     fn remote_history_writes_and_refreshes_read_cache() {
         let daemon = Daemon::start();
-        let local = Arc::new(
-            InputHistoryServiceAdapter::open_read_only(&daemon.history_dir).unwrap(),
-        );
+        let local =
+            Arc::new(InputHistoryServiceAdapter::open_read_only(&daemon.history_dir).unwrap());
         let remote = RemoteInputHistoryService::new(
             local,
             daemon.socket.clone(),
@@ -722,12 +725,10 @@ mod tests {
     #[test]
     fn two_remote_engines_share_daemon_without_lost_updates() {
         let daemon = Daemon::start();
-        let local_a = Arc::new(
-            InputHistoryServiceAdapter::open_read_only(&daemon.history_dir).unwrap(),
-        );
-        let local_b = Arc::new(
-            InputHistoryServiceAdapter::open_read_only(&daemon.history_dir).unwrap(),
-        );
+        let local_a =
+            Arc::new(InputHistoryServiceAdapter::open_read_only(&daemon.history_dir).unwrap());
+        let local_b =
+            Arc::new(InputHistoryServiceAdapter::open_read_only(&daemon.history_dir).unwrap());
         let a = RemoteInputHistoryService::new(
             local_a,
             daemon.socket.clone(),
@@ -791,9 +792,8 @@ mod tests {
         remote.record("nihao", "你好", 1_000);
         remote.record("nihao", "泥壕", 2_000);
 
-        let registry = Arc::new(
-            Registry::with_default(ProfilePaths::new(&history_dir, &habit_dir)).unwrap(),
-        );
+        let registry =
+            Arc::new(Registry::with_default(ProfilePaths::new(&history_dir, &habit_dir)).unwrap());
         let server = Server::bind(&socket, registry).unwrap();
         let shutdown = server.shutdown_flag();
         let join = thread::spawn(move || {
@@ -817,9 +817,8 @@ mod tests {
         use kernel::foundation::candidate::CandidateSource;
 
         let daemon = Daemon::start();
-        let local = Arc::new(
-            SegmentHabitServiceAdapter::open_read_only(&daemon.habit_dir).unwrap(),
-        );
+        let local =
+            Arc::new(SegmentHabitServiceAdapter::open_read_only(&daemon.habit_dir).unwrap());
         let remote = RemoteSegmentHabitService::new(
             local,
             daemon.socket.clone(),
@@ -834,11 +833,8 @@ mod tests {
         remote.reorder("nihao", &mut candidates);
         assert_eq!(candidates[0].text, "泥壕");
         assert_eq!(remote.len(), 1);
-        let evidence = remote.preference_evidence_scoped(
-            InputScheme::FullPinyin,
-            "nihao",
-            &["你好", "泥壕"],
-        );
+        let evidence =
+            remote.preference_evidence_scoped(InputScheme::FullPinyin, "nihao", &["你好", "泥壕"]);
         assert_eq!(evidence.len(), 1);
         assert_eq!(evidence[0].surface, "泥壕");
         assert_eq!(
@@ -853,9 +849,8 @@ mod tests {
     #[test]
     fn remote_history_forget_and_clear_are_applied_by_daemon() {
         let daemon = Daemon::start();
-        let local = Arc::new(
-            InputHistoryServiceAdapter::open_read_only(&daemon.history_dir).unwrap(),
-        );
+        let local =
+            Arc::new(InputHistoryServiceAdapter::open_read_only(&daemon.history_dir).unwrap());
         let remote = RemoteInputHistoryService::new(
             local,
             daemon.socket.clone(),
@@ -879,9 +874,8 @@ mod tests {
     #[test]
     fn remote_drain_inbox_is_applied_by_daemon() {
         let daemon = Daemon::start();
-        let local = Arc::new(
-            InputHistoryServiceAdapter::open_read_only(&daemon.history_dir).unwrap(),
-        );
+        let local =
+            Arc::new(InputHistoryServiceAdapter::open_read_only(&daemon.history_dir).unwrap());
         let remote = RemoteInputHistoryService::new(
             local,
             daemon.socket.clone(),
@@ -926,45 +920,67 @@ mod tests {
         // 验证 3：重复发送幂等性，不造成重复学习
         let daemon = Daemon::start();
         let mut client = auri_personalizationd::Client::connect(&daemon.socket).unwrap();
-        let hello = client.hello_with_profile(
-            "client-1",
-            Some(daemon.history_dir.as_path()),
-            Some(daemon.habit_dir.as_path()),
-        ).unwrap();
-        assert!(matches!(hello, auri_personalizationd::Response::Hello { .. }));
+        let hello = client
+            .hello_with_profile(
+                "client-1",
+                Some(daemon.history_dir.as_path()),
+                Some(daemon.habit_dir.as_path()),
+            )
+            .unwrap();
+        assert!(matches!(
+            hello,
+            auri_personalizationd::Response::Hello { .. }
+        ));
 
         // 首次发送事件 42
-        let resp1 = client.record_layer(
-            "client-1",
-            42,
-            auri_personalizationd::scheme_tag(InputScheme::FullPinyin),
-            auri_personalizationd::Target::History,
-            "chongfu",
-            "重复",
-            1000,
-        ).unwrap();
-        assert_eq!(resp1, auri_personalizationd::Response::Ack { changed: true, duplicate: false, generation: 1 });
+        let resp1 = client
+            .record_layer(
+                "client-1",
+                42,
+                auri_personalizationd::scheme_tag(InputScheme::FullPinyin),
+                auri_personalizationd::Target::History,
+                "chongfu",
+                "重复",
+                1000,
+            )
+            .unwrap();
+        assert_eq!(
+            resp1,
+            auri_personalizationd::Response::Ack {
+                changed: true,
+                duplicate: false,
+                generation: 1
+            }
+        );
 
         // 重复发送同一事件 42
-        let resp2 = client.record_layer(
-            "client-1",
-            42,
-            auri_personalizationd::scheme_tag(InputScheme::FullPinyin),
-            auri_personalizationd::Target::History,
-            "chongfu",
-            "重复",
-            1000,
-        ).unwrap();
-        assert_eq!(resp2, auri_personalizationd::Response::Ack { changed: false, duplicate: true, generation: 1 });
+        let resp2 = client
+            .record_layer(
+                "client-1",
+                42,
+                auri_personalizationd::scheme_tag(InputScheme::FullPinyin),
+                auri_personalizationd::Target::History,
+                "chongfu",
+                "重复",
+                1000,
+            )
+            .unwrap();
+        assert_eq!(
+            resp2,
+            auri_personalizationd::Response::Ack {
+                changed: false,
+                duplicate: true,
+                generation: 1
+            }
+        );
     }
 
     #[test]
     fn test_daemon_restart_generation_confirmation() {
         // 验证 5：快照代次确认
         let daemon = Daemon::start();
-        let local = Arc::new(
-            InputHistoryServiceAdapter::open_read_only(&daemon.history_dir).unwrap(),
-        );
+        let local =
+            Arc::new(InputHistoryServiceAdapter::open_read_only(&daemon.history_dir).unwrap());
         let remote = RemoteInputHistoryService::new(
             local,
             daemon.socket.clone(),

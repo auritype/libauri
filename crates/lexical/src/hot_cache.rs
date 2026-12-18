@@ -66,7 +66,13 @@ impl HotCandidate {
     }
 
     /// 静态词库行。
-    pub fn from_static_row(text: String, pinyin: String, freq: u16, units: Vec<u8>, alt: Vec<u8>) -> Self {
+    pub fn from_static_row(
+        text: String,
+        pinyin: String,
+        freq: u16,
+        units: Vec<u8>,
+        alt: Vec<u8>,
+    ) -> Self {
         Self {
             text,
             pinyin,

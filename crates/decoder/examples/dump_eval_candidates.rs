@@ -41,8 +41,10 @@ fn parse_cli() -> Result<Cli, String> {
         }
     }
     Ok(Cli {
-        tsv: tsv.ok_or("usage: dump_eval_candidates --tsv <in.tsv> --out <out.jsonl> [--limit 16]")?,
-        out: out.ok_or("usage: dump_eval_candidates --tsv <in.tsv> --out <out.jsonl> [--limit 16]")?,
+        tsv: tsv
+            .ok_or("usage: dump_eval_candidates --tsv <in.tsv> --out <out.jsonl> [--limit 16]")?,
+        out: out
+            .ok_or("usage: dump_eval_candidates --tsv <in.tsv> --out <out.jsonl> [--limit 16]")?,
         limit: limit.max(2),
     })
 }
@@ -151,10 +153,7 @@ fn main() {
             0,
         );
         let cands = engine.decode(&req, &config, &[]);
-        let width = cands
-            .first()
-            .map(|c| c.text.chars().count())
-            .unwrap_or(0);
+        let width = cands.first().map(|c| c.text.chars().count()).unwrap_or(0);
 
         write!(
             writer,

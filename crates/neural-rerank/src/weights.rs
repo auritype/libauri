@@ -234,7 +234,9 @@ fn read_f32_bytes(raw: &[u8], name: &str) -> Result<Vec<f32>, ModelError> {
     for b in raw.chunks_exact(4) {
         let value = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
         if !value.is_finite() {
-            return Err(ModelError::Header(format!("{name}: non-finite float weight")));
+            return Err(ModelError::Header(format!(
+                "{name}: non-finite float weight"
+            )));
         }
         out.push(value);
     }
@@ -359,6 +361,9 @@ mod tests {
         // Taking two (2 MiB total <= 2 MiB budget) succeeds; taking a third exceeds the 4× budget.
         assert!(w.take("t0").is_ok());
         assert!(w.take("t1").is_ok());
-        assert!(w.take("t2").is_err(), "overlapping zip-bomb amplification must be capped");
+        assert!(
+            w.take("t2").is_err(),
+            "overlapping zip-bomb amplification must be capped"
+        );
     }
 }

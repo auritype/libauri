@@ -944,10 +944,7 @@ mod tests {
     #[test]
     fn empty_initials_section_does_not_panic() {
         let lex = V8Lexicon::from_entries(vec![LexEntry::new("a", "工", 1)]).unwrap();
-        assert!(lex
-            .query_abbrev_wholes_index("ab", 16)
-            .unwrap()
-            .is_empty());
+        assert!(lex.query_abbrev_wholes_index("ab", 16).unwrap().is_empty());
     }
 
     #[test]

@@ -44,5 +44,5 @@ pub use render::{
     CandidateProvenance, CandidateSlotPriority, CandidateSource, DisplayCandidate, OpaqueToken,
     PresentationEvent, UpdateFlag,
 };
-pub use snapshots::*;
 pub use script::*;
+pub use snapshots::*;

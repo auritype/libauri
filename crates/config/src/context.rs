@@ -267,8 +267,7 @@ fn fill_userdict_default(cfg: &mut CoreConfig, paths: &ProfilePaths) {
 fn fill_segment_habit_default(cfg: &mut CoreConfig, paths: &ProfilePaths) {
     match cfg.segment_habit_path.as_deref() {
         None | Some("") => {
-            cfg.segment_habit_path =
-                Some(paths.segment_habit_dir.to_string_lossy().into_owned());
+            cfg.segment_habit_path = Some(paths.segment_habit_dir.to_string_lossy().into_owned());
         }
         Some(_) => {}
     }
@@ -277,8 +276,7 @@ fn fill_segment_habit_default(cfg: &mut CoreConfig, paths: &ProfilePaths) {
 fn fill_input_history_default(cfg: &mut CoreConfig, paths: &ProfilePaths) {
     match cfg.input_history_path.as_deref() {
         None | Some("") => {
-            cfg.input_history_path =
-                Some(paths.input_history_dir.to_string_lossy().into_owned());
+            cfg.input_history_path = Some(paths.input_history_dir.to_string_lossy().into_owned());
         }
         Some(_) => {}
     }
@@ -459,7 +457,10 @@ fn atomic_write(path: &Path, contents: &[u8]) -> io::Result<()> {
         }
     }
     let (tmp, mut file) = created.ok_or_else(|| {
-        io::Error::new(io::ErrorKind::AlreadyExists, "could not allocate temp config file")
+        io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            "could not allocate temp config file",
+        )
     })?;
     let write_res = (move || -> io::Result<()> {
         file.write_all(contents)?;
@@ -715,7 +716,10 @@ beam_width = 32
             .write(true)
             .open(&lock_path)
             .unwrap();
-        assert_eq!(unsafe { libc::flock(lock_file.as_raw_fd(), libc::LOCK_EX) }, 0);
+        assert_eq!(
+            unsafe { libc::flock(lock_file.as_raw_fd(), libc::LOCK_EX) },
+            0
+        );
 
         let barrier = Arc::new(Barrier::new(2));
         let b2 = Arc::clone(&barrier);
@@ -736,7 +740,10 @@ beam_width = 32
             "[pinyin]\ncorrection_enabled = true\n[ui]\npunct_width = 0\n",
         )
         .unwrap();
-        assert_eq!(unsafe { libc::flock(lock_file.as_raw_fd(), libc::LOCK_UN) }, 0);
+        assert_eq!(
+            unsafe { libc::flock(lock_file.as_raw_fd(), libc::LOCK_UN) },
+            0
+        );
         drop(lock_file);
 
         let elapsed = handle.join().unwrap();
@@ -744,7 +751,10 @@ beam_width = 32
         let mode = fs::metadata(&lock_path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o600);
         let final_text = fs::read_to_string(&paths.config_file).unwrap();
-        assert!(final_text.contains("correction_enabled = true"), "{final_text}");
+        assert!(
+            final_text.contains("correction_enabled = true"),
+            "{final_text}"
+        );
         assert!(final_text.contains("punct_width = 1"), "{final_text}");
         let _ = fs::remove_dir_all(root);
     }
@@ -767,10 +777,14 @@ beam_width = 32
         paths.config_file = link_cfg.clone();
 
         let mut ctx = ConfigContext::open_with(paths);
-        ctx.persist_output_script(OutputScript::Traditional).unwrap();
+        ctx.persist_output_script(OutputScript::Traditional)
+            .unwrap();
 
         assert!(
-            fs::symlink_metadata(&link_cfg).unwrap().file_type().is_symlink(),
+            fs::symlink_metadata(&link_cfg)
+                .unwrap()
+                .file_type()
+                .is_symlink(),
             "dotfiles symlink must not be clobbered by atomic_write"
         );
         let real_meta = fs::symlink_metadata(&real_cfg).unwrap();

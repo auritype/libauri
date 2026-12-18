@@ -43,8 +43,21 @@ const COLD_SHORT: [&str; 15] = [
     "z", "s", "y", "j", "d", "x", "w", "l", "h", "b", "zh", "sh", "ch", "ni", "wo",
 ];
 const COLD_LONG: [&str; 15] = [
-    "zhongguo", "shenme", "yige", "jintian", "dajia", "xianzai", "women", "laoshi", "haode",
-    "bujiu", "zhege", "shijie", "changcheng", "nihao", "wode",
+    "zhongguo",
+    "shenme",
+    "yige",
+    "jintian",
+    "dajia",
+    "xianzai",
+    "women",
+    "laoshi",
+    "haode",
+    "bujiu",
+    "zhege",
+    "shijie",
+    "changcheng",
+    "nihao",
+    "wode",
 ];
 
 // ── OS probes ──────────────────────────────────────────────────────────
@@ -158,7 +171,11 @@ fn per_section_pages(map: &Mmap, sections: &[SectionEntryV1]) -> Value {
     for s in sections {
         let (o, l) = (s.offset as usize, s.length as usize);
         out.insert(
-            names.get(&s.section_type).copied().unwrap_or("?").to_string(),
+            names
+                .get(&s.section_type)
+                .copied()
+                .unwrap_or("?")
+                .to_string(),
             json!({
                 "pages": l.div_ceil(PAGE),
                 "mapped": mapped_pages(map, o, l),
@@ -181,7 +198,11 @@ fn rank_hot_ranges(sections: &[SectionEntryV1]) -> Vec<(usize, usize)> {
 const WILLNEED_CHUNK: usize = 1 << 20;
 
 /// Background RankHot prefetch; returns (ms to RankHotReady, storage bytes read, ready).
-fn prefetch_rank_hot(map: &Arc<SegmentBytes>, sections: &[SectionEntryV1], touch: bool) -> (f64, u64, bool) {
+fn prefetch_rank_hot(
+    map: &Arc<SegmentBytes>,
+    sections: &[SectionEntryV1],
+    touch: bool,
+) -> (f64, u64, bool) {
     let ranges = rank_hot_ranges(sections);
     let total: usize = ranges.iter().map(|(_, l)| l.div_ceil(PAGE)).sum();
     let io0 = io_read_bytes();
@@ -211,14 +232,21 @@ fn prefetch_rank_hot(map: &Arc<SegmentBytes>, sections: &[SectionEntryV1], touch
     // RankHotReady = every RankHot page in the page cache.
     let mut ready = false;
     while t0.elapsed() < Duration::from_secs(10) {
-        let have: usize = ranges.iter().map(|(o, l)| cached_pages(map.mmap().unwrap(), *o, *l)).sum();
+        let have: usize = ranges
+            .iter()
+            .map(|(o, l)| cached_pages(map.mmap().unwrap(), *o, *l))
+            .sum();
         if have >= total {
             ready = true;
             break;
         }
         std::thread::sleep(Duration::from_micros(200));
     }
-    (t0.elapsed().as_secs_f64() * 1e3, io_read_bytes() - io0, ready)
+    (
+        t0.elapsed().as_secs_f64() * 1e3,
+        io_read_bytes() - io0,
+        ready,
+    )
 }
 
 fn file_cached_pages(path: &Path) -> Res<usize> {
@@ -295,7 +323,11 @@ fn long_prefixes(seg: &V8Segment, n: usize, rng: &mut XorShift, workload: &str) 
         let mut acc = 0u64;
         (0..seg.len() as u32)
             .map(|i| {
-                acc += seg.record_with(i, &mut QueryStats::default()).unwrap().frequency_q as u64 + 1;
+                acc += seg
+                    .record_with(i, &mut QueryStats::default())
+                    .unwrap()
+                    .frequency_q as u64
+                    + 1;
                 acc
             })
             .collect()
@@ -332,7 +364,11 @@ fn build_workload(a: &Args) -> Res<Workload> {
     let (singles, doubles) = short_prefixes(&seg);
     let mut rng = XorShift(0x9E37_79B9_7F4A_7C15);
     let longs = long_prefixes(&seg, a.long_n, &mut rng, &a.workload);
-    Ok(Workload { singles, doubles, longs })
+    Ok(Workload {
+        singles,
+        doubles,
+        longs,
+    })
 }
 
 struct Args {
@@ -488,9 +524,11 @@ fn cold_phase(a: &Args) -> Res<Value> {
     for sp in ["z", "sh", "x"] {
         for rank_hot_first in [false, true] {
             evict(&a.segment)?;
-            let (map, header, sections) = map_segment_file(&a.segment).map_err(|e| e.to_string())?;
+            let (map, header, sections) =
+                map_segment_file(&a.segment).map_err(|e| e.to_string())?;
             apply_advice(map.mmap().unwrap(), &a.advice);
-            let seg = V8Segment::from_map(Arc::clone(&map), header, sections.clone()).map_err(|e| e.to_string())?;
+            let seg = V8Segment::from_map(Arc::clone(&map), header, sections.clone())
+                .map_err(|e| e.to_string())?;
             if rank_hot_first {
                 prefetch_rank_hot(&map, &sections, a.touch);
             }
@@ -500,7 +538,11 @@ fn cold_phase(a: &Args) -> Res<Value> {
             let us = t.elapsed().as_secs_f64() * 1e6;
             let f1 = faults_thread();
             let row = json!({"prefix": sp, "us": us, "major": f1.0 - f0.0, "minor": f1.1 - f0.1, "n": c.len()});
-            if rank_hot_first { sync_payload.push(row) } else { violation.push(row) }
+            if rank_hot_first {
+                sync_payload.push(row)
+            } else {
+                violation.push(row)
+            }
         }
     }
 
@@ -556,7 +598,8 @@ fn warm_phase(a: &Args, wl: &Workload) -> Res<WarmOut> {
     let m0 = mem();
     let (map, header, sections) = map_segment_file(&a.segment).map_err(|e| e.to_string())?;
     apply_advice(map.mmap().unwrap(), &a.advice);
-    let seg = V8Segment::from_map(Arc::clone(&map), header, sections.clone()).map_err(|e| e.to_string())?;
+    let seg = V8Segment::from_map(Arc::clone(&map), header, sections.clone())
+        .map_err(|e| e.to_string())?;
     let m_open = mem();
     let (ready_ms, prefetch_io, ready) = prefetch_rank_hot(&map, &sections, a.touch);
     let m_pref = mem();
@@ -596,20 +639,31 @@ fn warm_phase(a: &Args, wl: &Workload) -> Res<WarmOut> {
             by_class.entry("top50_all_prefix").or_default().push(ns);
             if class <= 2 {
                 let t = Instant::now();
-                let fs = seg.first_screen(p, &mut QueryStats::default()).map_err(|e| e.to_string())?;
-                by_class.entry("first_screen_short").or_default().push(t.elapsed().as_nanos() as u64);
+                let fs = seg
+                    .first_screen(p, &mut QueryStats::default())
+                    .map_err(|e| e.to_string())?;
+                by_class
+                    .entry("first_screen_short")
+                    .or_default()
+                    .push(t.elapsed().as_nanos() as u64);
                 std::hint::black_box(fs);
             }
             let t = Instant::now();
             let (c, _) = seg.top_k(p, 20).map_err(|e| e.to_string())?;
-            by_class.entry("top20_all_prefix").or_default().push(t.elapsed().as_nanos() as u64);
+            by_class
+                .entry("top20_all_prefix")
+                .or_default()
+                .push(t.elapsed().as_nanos() as u64);
             std::hint::black_box(c);
         }
     }
     for _ in 0..2000 {
         let t = Instant::now();
         let (c, _) = seg.top_k(b"zh", 50).map_err(|e| e.to_string())?;
-        by_class.entry("top50_repeated_zh").or_default().push(t.elapsed().as_nanos() as u64);
+        by_class
+            .entry("top50_repeated_zh")
+            .or_default()
+            .push(t.elapsed().as_nanos() as u64);
         std::hint::black_box(c);
     }
     // Continuation pages (page 2..5 of 20) under the pinned snapshot.
@@ -619,7 +673,10 @@ fn warm_phase(a: &Args, wl: &Workload) -> Res<WarmOut> {
             let Some(c) = cur.take() else { break };
             let t = Instant::now();
             let (page, next, _) = seg.read_page(p, 20, Some(&c)).map_err(|e| e.to_string())?;
-            by_class.entry("page_continuation_20").or_default().push(t.elapsed().as_nanos() as u64);
+            by_class
+                .entry("page_continuation_20")
+                .or_default()
+                .push(t.elapsed().as_nanos() as u64);
             std::hint::black_box(page);
             cur = next;
         }
@@ -693,7 +750,9 @@ fn correctness_phase_self(w: &WarmOut, wl: &Workload) -> Res<Value> {
             let c_lo = seg.code(lo).ok_or_else(|| format!("code({lo})"))?;
             range_good &= prefix_has(&c_lo, p);
             if lo > 0 {
-                let c_prev = seg.code(lo - 1).ok_or_else(|| format!("code({})", lo - 1))?;
+                let c_prev = seg
+                    .code(lo - 1)
+                    .ok_or_else(|| format!("code({})", lo - 1))?;
                 range_good &= !prefix_has(&c_prev, p);
             }
             if hi < n {
@@ -701,13 +760,17 @@ fn correctness_phase_self(w: &WarmOut, wl: &Workload) -> Res<Value> {
                 range_good &= !prefix_has(&c_hi, p);
             }
             if hi > lo {
-                let c_last = seg.code(hi - 1).ok_or_else(|| format!("code({})", hi - 1))?;
+                let c_last = seg
+                    .code(hi - 1)
+                    .ok_or_else(|| format!("code({})", hi - 1))?;
                 range_good &= prefix_has(&c_last, p);
             }
         } else if lo == hi {
             // Empty range: neighbours (if any) must not carry the prefix.
             if lo > 0 {
-                let c_prev = seg.code(lo - 1).ok_or_else(|| format!("code({})", lo - 1))?;
+                let c_prev = seg
+                    .code(lo - 1)
+                    .ok_or_else(|| format!("code({})", lo - 1))?;
                 range_good &= !prefix_has(&c_prev, p);
             }
             if hi < n {
@@ -734,7 +797,9 @@ fn correctness_phase_self(w: &WarmOut, wl: &Workload) -> Res<Value> {
         let mut stitched = Vec::new();
         let mut cur = None;
         for _ in 0..3 {
-            let (page, next, _) = seg.read_page(p, 17, cur.as_ref()).map_err(|e| e.to_string())?;
+            let (page, next, _) = seg
+                .read_page(p, 17, cur.as_ref())
+                .map_err(|e| e.to_string())?;
             stitched.extend(page.iter().map(|c| c.lex_ordinal));
             match next {
                 Some(n) => cur = Some(n),
@@ -762,12 +827,16 @@ fn correctness_phase(w: &WarmOut, wl: &Workload, fixture: &Path) -> Res<Value> {
     let seg = &w.seg;
     let f = File::open(fixture.join("rank_by_lex.u32")).map_err(|e| e.to_string())?;
     let rbl = unsafe { Mmap::map(&f) }.map_err(|e| e.to_string())?;
-    let rank = |i: u32| u32::from_le_bytes(rbl[4 * i as usize..4 * i as usize + 4].try_into().unwrap());
+    let rank =
+        |i: u32| u32::from_le_bytes(rbl[4 * i as usize..4 * i as usize + 4].try_into().unwrap());
     let mut codes_blob = Vec::new();
     File::open(fixture.join("codes.nul"))
         .and_then(|mut f| f.read_to_end(&mut codes_blob))
         .map_err(|e| e.to_string())?;
-    let codes: Vec<&[u8]> = codes_blob.split(|b| *b == 0).take_while(|s| !s.is_empty()).collect();
+    let codes: Vec<&[u8]> = codes_blob
+        .split(|b| *b == 0)
+        .take_while(|s| !s.is_empty())
+        .collect();
     if codes.len() != seg.len() {
         return Err(format!(
             "codes.nul {} != segment {} (use --self-oracle for production segments)",
@@ -812,7 +881,9 @@ fn correctness_phase(w: &WarmOut, wl: &Workload, fixture: &Path) -> Res<Value> {
         let mut stitched = Vec::new();
         let mut cur = None;
         for _ in 0..3 {
-            let (page, next, _) = seg.read_page(p, 17, cur.as_ref()).map_err(|e| e.to_string())?;
+            let (page, next, _) = seg
+                .read_page(p, 17, cur.as_ref())
+                .map_err(|e| e.to_string())?;
             stitched.extend(page.iter().map(|c| c.lex_ordinal));
             match next {
                 Some(n) => cur = Some(n),
@@ -849,7 +920,11 @@ fn delta_phase(seg: &V8Segment) -> Res<Value> {
             .text
             .to_string();
         // Half duplicate static identities, half new user words.
-        items.push(if i % 2 == 0 { (code, text) } else { (code, format!("{text}·u{i}")) });
+        items.push(if i % 2 == 0 {
+            (code, text)
+        } else {
+            (code, format!("{text}·u{i}"))
+        });
     }
     let resolve = |c: &str, t: &str| seg.resolve_identity(c, t);
     let t = Instant::now();
@@ -895,13 +970,17 @@ fn owned_phase(a: &Args, wl: &Workload) -> Res<Value> {
     let open_ms = t.elapsed().as_secs_f64() * 1e3;
     let f1 = faults_thread();
     let m_open = mem();
-    let seg = V8Segment::from_map(Arc::clone(&map), header, sections.clone()).map_err(|e| e.to_string())?;
+    let seg = V8Segment::from_map(Arc::clone(&map), header, sections.clone())
+        .map_err(|e| e.to_string())?;
     let mut ns = Vec::new();
     for p in wl.singles.iter().chain(&wl.doubles).chain(&wl.longs) {
         let t = Instant::now();
         let (lo, hi) = seg.prefix_range(p);
         for l in owned.top_k_lex(lo as usize, hi as usize, 50) {
-            std::hint::black_box(seg.record_with(l, &mut QueryStats::default()).map_err(|e| e.to_string())?);
+            std::hint::black_box(
+                seg.record_with(l, &mut QueryStats::default())
+                    .map_err(|e| e.to_string())?,
+            );
         }
         ns.push(t.elapsed().as_nanos() as u64);
     }
@@ -919,7 +998,14 @@ fn owned_phase(a: &Args, wl: &Workload) -> Res<Value> {
 
 // ── gates ──────────────────────────────────────────────────────────────
 
-fn gate(out: &mut BTreeMap<String, Value>, name: &str, ok: bool, value: Value, limit: &str, blocking: bool) {
+fn gate(
+    out: &mut BTreeMap<String, Value>,
+    name: &str,
+    ok: bool,
+    value: Value,
+    limit: &str,
+    blocking: bool,
+) {
     out.insert(
         name.into(),
         json!({"status": match (ok, blocking) { (true, _) => "PASS", (false, true) => "FAIL", (false, false) => "EXPLAIN" },
@@ -930,7 +1016,11 @@ fn gate(out: &mut BTreeMap<String, Value>, name: &str, ok: bool, value: Value, l
 fn host_info(path: &Path) -> Value {
     let cpu = std::fs::read_to_string("/proc/cpuinfo")
         .ok()
-        .and_then(|s| s.lines().find(|l| l.starts_with("model name")).map(|l| l.split(':').nth(1).unwrap_or("").trim().to_string()))
+        .and_then(|s| {
+            s.lines()
+                .find(|l| l.starts_with("model name"))
+                .map(|l| l.split(':').nth(1).unwrap_or("").trim().to_string())
+        })
         .unwrap_or_default();
     let kernel = std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default();
     json!({
@@ -983,50 +1073,180 @@ fn run() -> Res<bool> {
     let lat = |k: &str, q: &str| w["latency"][k][q].as_f64().unwrap_or(f64::MAX);
 
     let mut g = BTreeMap::new();
-    gate(&mut g, "index_size", size.index_size_bytes <= 32 * MB, json!(size.index_size_bytes), "<= 32 MB (explain if over)", false);
+    gate(
+        &mut g,
+        "index_size",
+        size.index_size_bytes <= 32 * MB,
+        json!(size.index_size_bytes),
+        "<= 32 MB (explain if over)",
+        false,
+    );
     let cold_rss = cold["cold_store_rss_increment_bytes"].as_i64().unwrap();
-    gate(&mut g, "cold_store_rss_increment", cold_rss <= 2 * MB as i64, json!(cold_rss), "<= 2 MB", true);
+    gate(
+        &mut g,
+        "cold_store_rss_increment",
+        cold_rss <= 2 * MB as i64,
+        json!(cold_rss),
+        "<= 2 MB",
+        true,
+    );
     // Warm memory, design §10.4 R1 r2 (M7): private memory, RankHot residency and payload
     // working-set amplification are gated; total file-backed RSS is reported.
     let warm_rss = w["warm_store_rss_increment_bytes"].as_i64().unwrap();
-    gate(&mut g, "warm_store_rss_total", warm_rss <= 16 * MB as i64, json!(warm_rss), "report (R1 r1 <= 16 MB superseded by r2)", false);
+    gate(
+        &mut g,
+        "warm_store_rss_total",
+        warm_rss <= 16 * MB as i64,
+        json!(warm_rss),
+        "report (R1 r1 <= 16 MB superseded by r2)",
+        false,
+    );
     let anon = w["mem"]["after_measure"]["anon_bytes"].as_i64().unwrap();
-    gate(&mut g, "warm_private_rss", anon <= 16 * MB as i64, json!(anon), "<= 16 MB anonymous", true);
-    let mapped = |name: &str| w["sections_after_measure"][name]["mapped"].as_u64().unwrap_or(0);
-    let rank_hot = (mapped("WAVELET_META") + mapped("WAVELET_BITS") + mapped("RANK_TO_LEX")) * PAGE as u64;
+    gate(
+        &mut g,
+        "warm_private_rss",
+        anon <= 16 * MB as i64,
+        json!(anon),
+        "<= 16 MB anonymous",
+        true,
+    );
+    let mapped = |name: &str| {
+        w["sections_after_measure"][name]["mapped"]
+            .as_u64()
+            .unwrap_or(0)
+    };
+    let rank_hot =
+        (mapped("WAVELET_META") + mapped("WAVELET_BITS") + mapped("RANK_TO_LEX")) * PAGE as u64;
     let rank_hot_cap = (RANK_HOT_BYTES_PER_RECORD * header.record_count as f64) as u64;
-    gate(&mut g, "warm_rank_hot_resident", rank_hot <= rank_hot_cap, json!(rank_hot),
-         &format!("<= {rank_hot_cap} B (7.65 B/record; 26 MB @ N=3.4M)"), true);
+    gate(
+        &mut g,
+        "warm_rank_hot_resident",
+        rank_hot <= rank_hot_cap,
+        json!(rank_hot),
+        &format!("<= {rank_hot_cap} B (7.65 B/record; 26 MB @ N=3.4M)"),
+        true,
+    );
     let payload_mapped = mapped("RECORD_TABLE") + mapped("TEXT_POOL");
     let ideal = w["ideal_payload_pages"].as_u64().unwrap().max(1);
     let amp = payload_mapped as f64 / ideal as f64;
-    gate(&mut g, "warm_payload_ws_amplification", amp <= 2.0,
-         json!({"ratio": amp, "mapped_pages": payload_mapped, "ideal_pages": ideal}),
-         "mapped RECORD+TEXT pages <= 2.0 x distinct pages decoded", true);
+    gate(
+        &mut g,
+        "warm_payload_ws_amplification",
+        amp <= 2.0,
+        json!({"ratio": amp, "mapped_pages": payload_mapped, "ideal_pages": ideal}),
+        "mapped RECORD+TEXT pages <= 2.0 x distinct pages decoded",
+        true,
+    );
     let wmaj = w["warm_faults"]["major"].as_i64().unwrap();
-    gate(&mut g, "warm_major_faults", wmaj == 0, json!(wmaj), "== 0", true);
+    gate(
+        &mut g,
+        "warm_major_faults",
+        wmaj == 0,
+        json!(wmaj),
+        "== 0",
+        true,
+    );
     let cmaj = cold["max_keydown_major_per_query"].as_i64().unwrap();
-    gate(&mut g, "cold_major_faults_per_query", cmaj <= 8, json!(cmaj), "<= 8 (keydown, ADR-0014 Ready path)", true);
-    gate(&mut g, "prefix_p50", lat("top50_all_prefix", "p50_ms") <= 0.2, json!(lat("top50_all_prefix", "p50_ms")), "<= 0.2 ms warm", true);
-    gate(&mut g, "prefix_p95", lat("top50_all_prefix", "p95_ms") <= 0.5, json!(lat("top50_all_prefix", "p95_ms")), "<= 0.5 ms warm", true);
-    gate(&mut g, "prefix_p99", lat("top50_all_prefix", "p99_ms") <= 1.0, json!(lat("top50_all_prefix", "p99_ms")), "<= 1.0 ms warm", true);
-    gate(&mut g, "single_char_p99_warm", lat("top50_single_char", "p99_ms") <= 2.0, json!(lat("top50_single_char", "p99_ms")), "<= 2.0 ms warm", true);
+    gate(
+        &mut g,
+        "cold_major_faults_per_query",
+        cmaj <= 8,
+        json!(cmaj),
+        "<= 8 (keydown, ADR-0014 Ready path)",
+        true,
+    );
+    gate(
+        &mut g,
+        "prefix_p50",
+        lat("top50_all_prefix", "p50_ms") <= 0.2,
+        json!(lat("top50_all_prefix", "p50_ms")),
+        "<= 0.2 ms warm",
+        true,
+    );
+    gate(
+        &mut g,
+        "prefix_p95",
+        lat("top50_all_prefix", "p95_ms") <= 0.5,
+        json!(lat("top50_all_prefix", "p95_ms")),
+        "<= 0.5 ms warm",
+        true,
+    );
+    gate(
+        &mut g,
+        "prefix_p99",
+        lat("top50_all_prefix", "p99_ms") <= 1.0,
+        json!(lat("top50_all_prefix", "p99_ms")),
+        "<= 1.0 ms warm",
+        true,
+    );
+    gate(
+        &mut g,
+        "single_char_p99_warm",
+        lat("top50_single_char", "p99_ms") <= 2.0,
+        json!(lat("top50_single_char", "p99_ms")),
+        "<= 2.0 ms warm",
+        true,
+    );
     let cold_fs_p99 = cold["first_screen_latency"]["p99_ms"].as_f64().unwrap();
-    gate(&mut g, "single_char_p99_cold", cold_fs_p99 <= 10.0, json!(cold_fs_p99), "<= 10 ms cold (NVMe target; host SATA SSD)", true);
-    for (name, key) in [("candidate_recall", "candidate_recall"), ("ordering_accuracy", "ordering_accuracy"), ("pagination_accuracy", "pagination_accuracy"), ("complete_recall_ranges", "range_accuracy")] {
+    gate(
+        &mut g,
+        "single_char_p99_cold",
+        cold_fs_p99 <= 10.0,
+        json!(cold_fs_p99),
+        "<= 10 ms cold (NVMe target; host SATA SSD)",
+        true,
+    );
+    for (name, key) in [
+        ("candidate_recall", "candidate_recall"),
+        ("ordering_accuracy", "ordering_accuracy"),
+        ("pagination_accuracy", "pagination_accuracy"),
+        ("complete_recall_ranges", "range_accuracy"),
+    ] {
         let v = correctness[key].as_f64().unwrap();
         gate(&mut g, name, v == 1.0, json!(v), "== 100%", true);
     }
     let dec = w["top50_max_decoded"].as_u64().unwrap();
-    gate(&mut g, "top50_decoded_records", dec <= 50, json!(dec), "<= 50", true);
+    gate(
+        &mut g,
+        "top50_decoded_records",
+        dec <= 50,
+        json!(dec),
+        "<= 50",
+        true,
+    );
     let lb = w["top50_max_logical_bytes"].as_u64().unwrap();
-    gate(&mut g, "top50_logical_bytes", lb <= 64 * 1024, json!(lb), "<= 64 KiB", true);
+    gate(
+        &mut g,
+        "top50_logical_bytes",
+        lb <= 64 * 1024,
+        json!(lb),
+        "<= 64 KiB",
+        true,
+    );
     let dms = delta["delta_build_ms"].as_f64().unwrap();
-    gate(&mut g, "delta_build_10k", dms <= 5000.0, json!(dms), "<= 5 s / 10K records", true);
-    let leak = cold["max_residual_cached_pages_after_evict"].as_u64().unwrap();
-    gate(&mut g, "cold_eviction_effective", leak == 0, json!(leak), "0 resident pages after DONTNEED (else cold numbers invalid)", true);
+    gate(
+        &mut g,
+        "delta_build_10k",
+        dms <= 5000.0,
+        json!(dms),
+        "<= 5 s / 10K records",
+        true,
+    );
+    let leak = cold["max_residual_cached_pages_after_evict"]
+        .as_u64()
+        .unwrap();
+    gate(
+        &mut g,
+        "cold_eviction_effective",
+        leak == 0,
+        json!(leak),
+        "0 resident pages after DONTNEED (else cold numbers invalid)",
+        true,
+    );
 
-    let pass = g.values().all(|v| v["status"] == "PASS" || v["blocks_release"] == false);
+    let pass = g
+        .values()
+        .all(|v| v["status"] == "PASS" || v["blocks_release"] == false);
     let r = json!({
         "variant": "mapped",
         "host": host_info(&a.segment),
@@ -1050,7 +1270,13 @@ fn emit(a: &Args, r: &Value) -> Res<()> {
     }
     if let Some(g) = r.get("gates").and_then(|g| g.as_object()) {
         for (k, v) in g {
-            println!("{:<28} {:<4} value={} limit={}", k, v["status"].as_str().unwrap_or(""), v["value"], v["limit"].as_str().unwrap_or(""));
+            println!(
+                "{:<28} {:<4} value={} limit={}",
+                k,
+                v["status"].as_str().unwrap_or(""),
+                v["value"],
+                v["limit"].as_str().unwrap_or("")
+            );
         }
         println!("verdict={}", r["verdict"].as_str().unwrap_or(""));
     } else {

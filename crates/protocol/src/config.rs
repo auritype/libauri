@@ -996,7 +996,6 @@ mod tests {
         assert_eq!(cfg.hotkey_output_script, "ctrl+shift+f");
     }
 
-
     #[test]
     fn wubi_config_defaults_and_partial_overlay() {
         let cfg = CoreConfig::default();
@@ -1004,8 +1003,7 @@ mod tests {
         assert_eq!(cfg.wubi.variant, TableId::Wubi86);
         assert!(cfg.wubi.auto_commit_unique);
         assert_eq!(cfg.wubi.z_behavior, ZBehavior::Commercial);
-        let cfg: CoreConfig =
-            serde_json::from_str(r#"{"wubi":{"variant":"Wubi98"}}"#).unwrap();
+        let cfg: CoreConfig = serde_json::from_str(r#"{"wubi":{"variant":"Wubi98"}}"#).unwrap();
         assert_eq!(cfg.wubi.variant, TableId::Wubi98);
         assert!(cfg.wubi.top_commit_on_overflow);
         assert_eq!(cfg.wubi.z_behavior, ZBehavior::Commercial);

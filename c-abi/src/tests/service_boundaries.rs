@@ -48,18 +48,33 @@ fn test_profile_registry_lifecycle_and_ownership() {
     let s1 = personalization_for(Some(habit1_str), Some(history1_str));
     let s2 = personalization_for(Some(habit1_str), Some(history1_str));
     assert!(Arc::ptr_eq(&s1, &s2), "同一路径组合必须共享全局单例");
-    assert!(Arc::ptr_eq(&s1.habit(), &s2.habit()), "Habit 适配器必须共享");
-    assert!(Arc::ptr_eq(&s1.history(), &s2.history()), "History 适配器必须共享");
+    assert!(
+        Arc::ptr_eq(&s1.habit(), &s2.habit()),
+        "Habit 适配器必须共享"
+    );
+    assert!(
+        Arc::ptr_eq(&s1.history(), &s2.history()),
+        "History 适配器必须共享"
+    );
 
     // 2. 路径组合变化产生新服务实例
     let history2 = root.path().join("history2");
     let history2_str = history2.to_str().unwrap();
     let s3 = personalization_for(Some(habit1_str), Some(history2_str));
-    assert!(!Arc::ptr_eq(&s1, &s3), "路径变更产生新的 PersonalizationService");
+    assert!(
+        !Arc::ptr_eq(&s1, &s3),
+        "路径变更产生新的 PersonalizationService"
+    );
 
     // 3. 细粒度复用保证：未变更的 habit 组件必须被复用，变更的 history 必须重建
-    assert!(Arc::ptr_eq(&s1.habit(), &s3.habit()), "未变更的 Habit 组件必须复用");
-    assert!(!Arc::ptr_eq(&s1.history(), &s3.history()), "变更的 History 组件必须重建");
+    assert!(
+        Arc::ptr_eq(&s1.habit(), &s3.habit()),
+        "未变更的 Habit 组件必须复用"
+    );
+    assert!(
+        !Arc::ptr_eq(&s1.history(), &s3.history()),
+        "变更的 History 组件必须重建"
+    );
 }
 
 #[test]
@@ -72,12 +87,12 @@ fn test_session_table_resource_lifecycle() {
     let cb = empty_callbacks();
     let sid1 = table.create_session(&cb, core::ptr::null_mut());
     let sid2 = table.create_session_with_identity(
-            &cb,
-            core::ptr::null_mut(),
-            100,
-            200,
-            crate::abi::AURI_INPUT_METHOD_PINYIN,
-        );
+        &cb,
+        core::ptr::null_mut(),
+        100,
+        200,
+        crate::abi::AURI_INPUT_METHOD_PINYIN,
+    );
 
     assert_eq!(sid1, 1);
     assert_eq!(sid2, 2);
@@ -98,9 +113,7 @@ fn test_session_table_resource_lifecycle() {
 #[test]
 fn cloud_transport_fd_ffi_validates_args_and_session() {
     use crate::abi::{AURI_ERR_INVALID_ARG, AURI_ERR_INVALID_SESSION, AURI_SUCCESS};
-    use crate::ffi::{
-        auri_create_session, auri_destroy, auri_session_set_cloud_transport_fd,
-    };
+    use crate::ffi::{auri_create_session, auri_destroy, auri_session_set_cloud_transport_fd};
     use std::os::fd::AsRawFd;
 
     unsafe {

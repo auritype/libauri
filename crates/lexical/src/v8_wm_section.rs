@@ -213,7 +213,11 @@ impl SegmentBytes {
         let mut words = vec![0u64; bytes.len().div_ceil(8)];
         // SAFETY: `words` spans at least `bytes.len()` bytes; u8 has no alignment requirement.
         unsafe {
-            std::ptr::copy_nonoverlapping(bytes.as_ptr(), words.as_mut_ptr() as *mut u8, bytes.len());
+            std::ptr::copy_nonoverlapping(
+                bytes.as_ptr(),
+                words.as_mut_ptr() as *mut u8,
+                bytes.len(),
+            );
         }
         SegmentBytes::Owned {
             words,
@@ -321,8 +325,7 @@ pub fn map_segment_file(
     let file = File::open(path).map_err(OpenError::Io)?;
     // SAFETY: read-only mapping; segment files are immutable once published.
     let map = unsafe { Mmap::map(&file) }.map_err(OpenError::Io)?;
-    let (header, sections) =
-        validate_bytes(&map).map_err(|e| OpenError::Reject(e.to_string()))?;
+    let (header, sections) = validate_bytes(&map).map_err(|e| OpenError::Reject(e.to_string()))?;
     Ok((Arc::new(SegmentBytes::Mapped(map)), header, sections))
 }
 
@@ -330,8 +333,7 @@ pub fn map_segment_file(
 pub fn segment_from_bytes(
     image: &[u8],
 ) -> Result<(Arc<SegmentBytes>, FileHeaderV1, Vec<SectionEntryV1>), OpenError> {
-    let (header, sections) =
-        validate_bytes(image).map_err(|e| OpenError::Reject(e.to_string()))?;
+    let (header, sections) = validate_bytes(image).map_err(|e| OpenError::Reject(e.to_string()))?;
     Ok((Arc::new(SegmentBytes::from_vec(image)), header, sections))
 }
 
@@ -353,8 +355,15 @@ impl SegmentWm {
     /// Zero-copy open: WM words and RANK_TO_LEX are read in place from the shared mapping.
     ///
     /// Falls back to [`SegmentWm::open`] (heap copy) on big-endian hosts.
-    pub fn open_mapped(map: Arc<SegmentBytes>, sections: &[SectionEntryV1]) -> Result<Self, OpenError> {
-        Self::open_mapped_with(map, sections, [SEC_WAVELET_META, SEC_WAVELET_BITS, SEC_RANK_TO_LEX])
+    pub fn open_mapped(
+        map: Arc<SegmentBytes>,
+        sections: &[SectionEntryV1],
+    ) -> Result<Self, OpenError> {
+        Self::open_mapped_with(
+            map,
+            sections,
+            [SEC_WAVELET_META, SEC_WAVELET_BITS, SEC_RANK_TO_LEX],
+        )
     }
 
     /// [`open_mapped`](Self::open_mapped) over an explicit `[meta, bits, rank→ordinal]`
@@ -429,7 +438,11 @@ impl SegmentWm {
     }
 
     /// Heap-copy open from raw section bytes (tests / non-mmap callers).
-    pub fn open(meta_bytes: &[u8], bits: &[u8], rank_to_lex_bytes: &[u8]) -> Result<Self, OpenError> {
+    pub fn open(
+        meta_bytes: &[u8],
+        bits: &[u8],
+        rank_to_lex_bytes: &[u8],
+    ) -> Result<Self, OpenError> {
         let meta = WaveletMeta::parse(meta_bytes).map_err(OpenError::Meta)?;
         if bits.len() as u64 != meta.wm_bytes {
             return Err(OpenError::BitsLen {
@@ -500,7 +513,11 @@ impl SegmentWm {
 ///
 /// Unix only (`madvise` / memmap2 `Advice`). Non-Unix: no-op success.
 pub fn prefetch_rank_hot(mmap: &Mmap, sections: &[SectionEntryV1]) -> std::io::Result<()> {
-    prefetch_sections(mmap, sections, &[SEC_WAVELET_META, SEC_WAVELET_BITS, SEC_RANK_TO_LEX])
+    prefetch_sections(
+        mmap,
+        sections,
+        &[SEC_WAVELET_META, SEC_WAVELET_BITS, SEC_RANK_TO_LEX],
+    )
 }
 
 /// `madvise(WILLNEED)` is capped per call by the device readahead limit, so advise in 1 MiB
@@ -719,18 +736,12 @@ mod tests {
         let meta = view.section(SEC_WAVELET_META).unwrap();
         let bits = view.section(SEC_WAVELET_BITS).unwrap();
         let r2l = view.section(SEC_RANK_TO_LEX).unwrap();
-        let opened = SegmentWm::open(
-            view.bytes(meta),
-            view.bytes(bits),
-            view.bytes(r2l),
-        )
-        .unwrap();
+        let opened = SegmentWm::open(view.bytes(meta), view.bytes(bits), view.bytes(r2l)).unwrap();
         assert_eq!(opened.wm().len(), 2_202_284);
 
-        let v: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(fx.join("oracle/top20_z.json")).unwrap(),
-        )
-        .unwrap();
+        let v: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(fx.join("oracle/top20_z.json")).unwrap())
+                .unwrap();
         let lo = v["lo"].as_u64().unwrap() as usize;
         let hi = v["hi"].as_u64().unwrap() as usize;
         let expect: Vec<u32> = v["top20"]

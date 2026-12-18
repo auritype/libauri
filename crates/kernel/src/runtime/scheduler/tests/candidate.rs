@@ -309,8 +309,8 @@ fn experiment_ctrl_right_falls_back_to_surrounding_before() {
     assert!(consumed);
     assert!(sched.continuation_pending());
     let rx = rec._ai_rx.lock().unwrap().take().expect("ai_rx");
-    let req = as_continuation(rx.try_recv().expect("continuation job"))
-        .expect("continuation payload");
+    let req =
+        as_continuation(rx.try_recv().expect("continuation job")).expect("continuation payload");
     assert_eq!(req.left, "本报告主要研究");
 }
 
@@ -425,7 +425,10 @@ fn merge_and_ranker_supplements_preserve_syllable_ends_for_focused_preedit() {
         .iter()
         .position(|c| c.text == "输入法后续按次")
         .expect("history supplement present");
-    assert_eq!(ranked[hist_idx].syllable_ends, vec![3, 5, 7, 10, 12, 14, 16]);
+    assert_eq!(
+        ranked[hist_idx].syllable_ends,
+        vec![3, 5, 7, 10, 12, 14, 16]
+    );
 
     let mut st = CompositionState::new();
     st.preedit = raw.chars().collect();
@@ -450,7 +453,7 @@ fn merge_and_ranker_supplements_preserve_syllable_ends_for_focused_preedit() {
         history_candidates: Vec::new(),
         recent_usage: Vec::new(),
         userdict: vec![
-            Candidate::new("西安", 5.0, CandidateSource::UserDict, 0).with_consumed_end(4),
+            Candidate::new("西安", 5.0, CandidateSource::UserDict, 0).with_consumed_end(4)
         ],
         sentence_slot: None,
         continuation: None,

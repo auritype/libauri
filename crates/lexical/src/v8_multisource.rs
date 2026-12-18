@@ -171,10 +171,7 @@ impl OrderedLexStream for VecLexStream {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MergeError {
-    DomainMismatch {
-        a: SourceType,
-        b: SourceType,
-    },
+    DomainMismatch { a: SourceType, b: SourceType },
     Empty,
 }
 
@@ -549,12 +546,7 @@ impl PersistentOverlay {
             out.push(u.yields as u8);
         }
         // Visibility tags (lex, tag) for non-zero entries
-        let mut vis: Vec<(u32, u8)> = self
-            .visibility
-            .map
-            .iter()
-            .map(|(&k, &v)| (k, v))
-            .collect();
+        let mut vis: Vec<(u32, u8)> = self.visibility.map.iter().map(|(&k, &v)| (k, v)).collect();
         vis.sort_by_key(|e| e.0);
         out.extend_from_slice(&(vis.len() as u32).to_le_bytes());
         for (lex, tag) in vis {
@@ -801,15 +793,52 @@ mod tests {
     fn static_rows() -> Vec<(String, String, StaticOrderKey)> {
         // lex 0..4 by frequency_q descending ranks 0..4
         vec![
-            ("zai".into(), "在".into(), StaticOrderKey { frequency_q: 100, lex_ordinal: 0 }),
-            ("zai".into(), "再".into(), StaticOrderKey { frequency_q: 90, lex_ordinal: 1 }),
-            ("za".into(), "杂".into(), StaticOrderKey { frequency_q: 80, lex_ordinal: 2 }),
-            ("zhong".into(), "中".into(), StaticOrderKey { frequency_q: 70, lex_ordinal: 3 }),
-            ("wo".into(), "我".into(), StaticOrderKey { frequency_q: 60, lex_ordinal: 4 }),
+            (
+                "zai".into(),
+                "在".into(),
+                StaticOrderKey {
+                    frequency_q: 100,
+                    lex_ordinal: 0,
+                },
+            ),
+            (
+                "zai".into(),
+                "再".into(),
+                StaticOrderKey {
+                    frequency_q: 90,
+                    lex_ordinal: 1,
+                },
+            ),
+            (
+                "za".into(),
+                "杂".into(),
+                StaticOrderKey {
+                    frequency_q: 80,
+                    lex_ordinal: 2,
+                },
+            ),
+            (
+                "zhong".into(),
+                "中".into(),
+                StaticOrderKey {
+                    frequency_q: 70,
+                    lex_ordinal: 3,
+                },
+            ),
+            (
+                "wo".into(),
+                "我".into(),
+                StaticOrderKey {
+                    frequency_q: 60,
+                    lex_ordinal: 4,
+                },
+            ),
         ]
     }
 
-    fn resolver_from(rows: &[(String, String, StaticOrderKey)]) -> impl Fn(&str, &str) -> Option<u32> + '_ {
+    fn resolver_from(
+        rows: &[(String, String, StaticOrderKey)],
+    ) -> impl Fn(&str, &str) -> Option<u32> + '_ {
         move |code, text| {
             rows.iter()
                 .position(|(c, t, _)| c == code && t == text)
@@ -841,10 +870,7 @@ mod tests {
         let ordered = ordered_for_prefix(&rows, "za");
         let base: Vec<_> = ordered.iter().map(|&(_, lex)| lex).collect();
         let st = emit_static_stream(&ov, 1, &ordered, 10).unwrap();
-        assert_eq!(
-            st.iter().map(|h| h.lex_ordinal).collect::<Vec<_>>(),
-            base
-        );
+        assert_eq!(st.iter().map(|h| h.lex_ordinal).collect::<Vec<_>>(), base);
         let us = emit_user_stream(&ov, "za", 10);
         assert_eq!(us.len(), 1);
         assert_eq!(us[0].text, "自定义");
@@ -996,12 +1022,7 @@ mod tests {
             handle: 10,
             dual_provenance: false,
         }]);
-        let merged = merge_same_domain(
-            &[base_desc.clone(), ind_desc],
-            &mut [s1, s2],
-            10,
-        )
-        .unwrap();
+        let merged = merge_same_domain(&[base_desc.clone(), ind_desc], &mut [s1, s2], 10).unwrap();
         assert_eq!(
             merged
                 .iter()
@@ -1050,10 +1071,7 @@ mod tests {
         assert_eq!(back.snapshot_generation, 7);
         assert_eq!(back.users.len(), 1);
         assert!(back.engine_tombs.contains(&("wo".into(), "我".into())));
-        assert_eq!(
-            back.visibility.get(0) & TAG_DUP,
-            TAG_DUP
-        );
+        assert_eq!(back.visibility.get(0) & TAG_DUP, TAG_DUP);
         let c = back.compact();
         assert!(c.overlay_generation > back.overlay_generation);
     }

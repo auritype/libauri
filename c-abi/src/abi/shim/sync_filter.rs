@@ -889,12 +889,8 @@ impl SyncCandidateFilter for SyncFourMFilter {
             if rep_scores.len() != reps.len() {
                 return skipped(SyncFilterSkip::Unavailable, rep_planned);
             }
-            let rep_scores = normalize_scores_by_base_tokens(
-                candidates,
-                &reps,
-                &rep_owned,
-                &rep_scores,
-            );
+            let rep_scores =
+                normalize_scores_by_base_tokens(candidates, &reps, &rep_owned, &rep_scores);
             state.rerank = build_sync_rerank_plan(candidates, &reps, &rep_scores);
             let group_members: Vec<Vec<usize>> =
                 groups.iter().map(|group| group.members.clone()).collect();
@@ -984,12 +980,8 @@ impl SyncCandidateFilter for SyncFourMFilter {
             drop(state);
             return skipped(SyncFilterSkip::Unavailable, planned);
         }
-        let mut scores = normalize_scores_by_base_tokens(
-            candidates,
-            &selected_scan,
-            &score_owned,
-            &raw_scores,
-        );
+        let mut scores =
+            normalize_scores_by_base_tokens(candidates, &selected_scan, &score_owned, &raw_scores);
         // 词频接近、共用末词的头词：整句平均分会被句首常用字牵着走。
         // 按末词衔接挑出更合适的头词。
         adjust_shared_suffix_near_ties(
@@ -1578,17 +1570,19 @@ mod tests {
         let raw = "shurufahouxuanci";
         let candidates = vec![
             sentence("输入法候选词", raw, ReplacementKind::None, 1, 0),
-            sentence("输入法后续按次", raw, ReplacementKind::DifferentSegmentation, 2, 0),
+            sentence(
+                "输入法后续按次",
+                raw,
+                ReplacementKind::DifferentSegmentation,
+                2,
+                0,
+            ),
         ];
         let scan = vec![0, 1];
-        let texts = vec![
-            scoring_text("输入法候选词"),
-            scoring_text("输入法后续按次"),
-        ];
+        let texts = vec![scoring_text("输入法候选词"), scoring_text("输入法后续按次")];
         // Raw means prefer the longer surface; calibrated scores must not.
         let raw_means = vec![-7.452f32, -6.609f32];
-        let calibrated =
-            normalize_scores_by_base_tokens(&candidates, &scan, &texts, &raw_means);
+        let calibrated = normalize_scores_by_base_tokens(&candidates, &scan, &texts, &raw_means);
         assert!(
             calibrated[0] > calibrated[1],
             "length-norm must prefer 候选词: {calibrated:?}"
@@ -1859,11 +1853,7 @@ mod tests {
             return;
         };
         assert!(
-            !apply_de_particle_display_rerank(
-                &mut candidates,
-                &plan.scores,
-                plan.promote_margin
-            ),
+            !apply_de_particle_display_rerank(&mut candidates, &plan.scores, plan.promote_margin),
             "模型偏「的」时不得改序"
         );
         assert_eq!(candidates[0].text, "开心的");
@@ -2177,7 +2167,11 @@ mod tests {
             16_000,
         );
         let mut cands = engine.decode(&req, &CoreConfig::default(), &[]);
-        for c in cands.iter().filter(|c| c.sentence_axis.full_sentence).take(16) {
+        for c in cands
+            .iter()
+            .filter(|c| c.sentence_axis.full_sentence)
+            .take(16)
+        {
             eprintln!(
                 "W {} weight={:.4} mq={:?} rep={:?} fam={}",
                 c.text,

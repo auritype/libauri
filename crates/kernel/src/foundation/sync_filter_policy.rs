@@ -172,7 +172,12 @@ pub fn is_de_particle_short(candidate: &Candidate) -> bool {
         return false;
     }
     let count = candidate.text.chars().count();
-    count >= 2 && candidate.text.chars().last().is_some_and(is_de_particle_char)
+    count >= 2
+        && candidate
+            .text
+            .chars()
+            .last()
+            .is_some_and(is_de_particle_char)
 }
 
 fn de_particle_stem(text: &str) -> Option<&str> {
@@ -502,9 +507,8 @@ pub fn decide_with_stable_override(
             .find(|(index, _)| *index == ref_member)
             .map(|(_, score)| *score);
         if let (Some(slot0_score), Some(ref_score)) = (slot0_score, ref_score) {
-            let lex_gap =
-                (candidates[0].weight - candidates[ref_member].weight).max(0.0)
-                    * SYNC_DISPLAY_LEXICAL_BLEND;
+            let lex_gap = (candidates[0].weight - candidates[ref_member].weight).max(0.0)
+                * SYNC_DISPLAY_LEXICAL_BLEND;
             if lex_gap > 0.0 {
                 let opponent = &candidates[ref_member];
                 let margin = match opponent.sentence_axis.replacement {
@@ -941,7 +945,9 @@ mod tests {
             decision.stable_protection
         );
         assert_eq!(
-            kept(&candidates, &decision.dropped).first().map(String::as_str),
+            kept(&candidates, &decision.dropped)
+                .first()
+                .map(String::as_str),
             Some("输入法候选")
         );
     }
@@ -1367,10 +1373,7 @@ mod tests {
 
     #[test]
     fn de_particle_rerank_blocks_weak_margin() {
-        let mut merged = vec![
-            exact_short("高兴的", -0.77),
-            exact_short("高兴地", -0.85),
-        ];
+        let mut merged = vec![exact_short("高兴的", -0.77), exact_short("高兴地", -0.85)];
         let scores = vec![("高兴的".into(), -4.50), ("高兴地".into(), -4.40)];
         assert!(
             !apply_de_particle_display_rerank(&mut merged, &scores, DE_PARTICLE_EMPTY_MARGIN),

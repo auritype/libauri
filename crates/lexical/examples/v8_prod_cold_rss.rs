@@ -65,7 +65,11 @@ fn main() -> ExitCode {
 fn run() -> Result<(), String> {
     let root = std::env::args()
         .nth(1)
-        .or_else(|| std::env::var("AURI_LEXICON_ROOT").ok().filter(|s| !s.is_empty()))
+        .or_else(|| {
+            std::env::var("AURI_LEXICON_ROOT")
+                .ok()
+                .filter(|s| !s.is_empty())
+        })
         .map(PathBuf::from)
         .ok_or("usage: v8_prod_cold_rss <lexicon_root>  (or set AURI_LEXICON_ROOT)")?;
     let release = if root.join("pinyin").join("manifest.json").is_file() {
@@ -106,9 +110,7 @@ fn run() -> Result<(), String> {
 
     println!("lexicon={}", release.display());
     println!("entries={}", dict.entry_count());
-    println!(
-        "open:   rss_delta={open_rss} anon_delta={open_anon} (bytes)"
-    );
+    println!("open:   rss_delta={open_rss} anon_delta={open_anon} (bytes)");
     println!(
         "cold+q: rss_delta={cold_rss} anon_delta={cold_anon} file_delta={cold_file} first_hits={n}"
     );

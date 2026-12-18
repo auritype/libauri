@@ -349,7 +349,10 @@ pub fn split_exact_count(input: &str, count: usize) -> Option<Vec<(usize, usize)
 /// 仅当词面至少 2 个汉字且全部为汉字（一字一音节）时生效；若含字母、数字、标点或切分失败则返回空。
 /// 保留用户键入的隔音符硬切边界。
 pub fn han_aligned_syllable_ends(raw: &str, text: &str) -> Vec<usize> {
-    if raw.is_empty() || raw.len() > 96 || !raw.bytes().all(|b| b.is_ascii_lowercase() || b == b'\'') {
+    if raw.is_empty()
+        || raw.len() > 96
+        || !raw.bytes().all(|b| b.is_ascii_lowercase() || b == b'\'')
+    {
         return Vec::new();
     }
     let mut count = 0usize;

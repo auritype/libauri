@@ -190,11 +190,7 @@ impl DeltaLayer {
     ///
     /// 收集行数封顶 [`PREFIX_SCAN_ROW_CAP`]：超出时按已收集集合排序返回
     /// （side-car 建议，宁可少给也不阻塞按键线程）。
-    pub fn query_prefix_weighted(
-        &self,
-        prefix: &str,
-        limit: usize,
-    ) -> Vec<(String, String, u32)> {
+    pub fn query_prefix_weighted(&self, prefix: &str, limit: usize) -> Vec<(String, String, u32)> {
         if prefix.is_empty() || limit == 0 {
             return Vec::new();
         }

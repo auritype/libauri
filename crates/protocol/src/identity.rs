@@ -363,9 +363,6 @@ mod tests {
     fn surface_code_nfd_u_diaeresis() {
         let decomposed = format!("nu{}", '\u{0308}');
         assert_eq!(canonicalize_surface_code(&decomposed), "nv");
-        assert_eq!(
-            canonicalize_surface_code("lu\u{0308}e\u{0300}"),
-            "lve"
-        );
+        assert_eq!(canonicalize_surface_code("lu\u{0308}e\u{0300}"), "lve");
     }
 }

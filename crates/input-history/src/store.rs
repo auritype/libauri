@@ -953,7 +953,6 @@ mod tests {
         assert_ne!(scheme_from_tag("sp"), scheme_from_tag("sp.mspy"));
     }
 
-
     const TAU: u64 = DEFAULT_RECENT_USAGE_TAU_MS;
     const E: f32 = std::f32::consts::E;
 

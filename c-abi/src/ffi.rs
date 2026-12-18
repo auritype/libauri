@@ -121,7 +121,12 @@ mod credential_ffi_tests {
                 AURI_ERR_UNAVAILABLE
             );
             assert_eq!(
-                auri_credential_store(provider.as_ptr(), provider.len() as auri_len_t, b"k".as_ptr(), 1),
+                auri_credential_store(
+                    provider.as_ptr(),
+                    provider.len() as auri_len_t,
+                    b"k".as_ptr(),
+                    1
+                ),
                 AURI_ERR_UNAVAILABLE
             );
             assert_eq!(

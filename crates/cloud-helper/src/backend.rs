@@ -219,25 +219,47 @@ mod tests {
         assert_eq!(m(LlmError::RateLimited), Some(CloudHealthCode::RateLimited));
         assert_eq!(m(LlmError::CircuitOpen), Some(CloudHealthCode::CircuitOpen));
         assert_eq!(m(LlmError::Status(504)), Some(CloudHealthCode::Timeout));
-        assert_eq!(m(LlmError::Status(418)), Some(CloudHealthCode::NetworkError));
+        assert_eq!(
+            m(LlmError::Status(418)),
+            Some(CloudHealthCode::NetworkError)
+        );
         assert_eq!(m(LlmError::Exhausted), Some(CloudHealthCode::NetworkError));
-        assert_eq!(m(LlmError::BadResponse), Some(CloudHealthCode::NetworkError));
-        assert_eq!(m(LlmError::NotConfigured), Some(CloudHealthCode::HelperMissing));
+        assert_eq!(
+            m(LlmError::BadResponse),
+            Some(CloudHealthCode::NetworkError)
+        );
+        assert_eq!(
+            m(LlmError::NotConfigured),
+            Some(CloudHealthCode::HelperMissing)
+        );
     }
 
     #[test]
     fn disabled_llm_is_not_ready_and_never_calls_out() {
         let backend = LlmBackend::new(LlmConfig::default(), AiContinuationConfig::default());
         assert_eq!(backend.readiness(), CloudHealthCode::HelperMissing);
-        let rt = tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap();
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
         let cancel = AtomicBool::new(false);
         let r = rt.block_on(backend.recommend(
-            SentenceInput { pinyin: "ni", left: "", right: "", max_candidates: 1 },
+            SentenceInput {
+                pinyin: "ni",
+                left: "",
+                right: "",
+                max_candidates: 1,
+            },
             &cancel,
         ));
         assert_eq!(r, Err(BackendError::NotConfigured));
         let r = rt.block_on(backend.continue_text(
-            ContinuationInput { left: "a", right: "", task_context: "", max_tokens: 8 },
+            ContinuationInput {
+                left: "a",
+                right: "",
+                task_context: "",
+                max_tokens: 8,
+            },
             &cancel,
         ));
         assert_eq!(r, Err(BackendError::NotConfigured));

@@ -395,7 +395,9 @@ impl Merger {
 
     /// ROW3：五个建议槽（与首槽 GhostText 并存，供三行面板）。
     pub fn send_suggestions(&self, texts: [Option<String>; 5], epoch: u64) {
-        let _ = self.tx.send(PresentationEvent::Suggestions { texts, epoch });
+        let _ = self
+            .tx
+            .send(PresentationEvent::Suggestions { texts, epoch });
     }
 
     /// ★ 清除 Ghost Text（用户继续打字 / Esc / 取消）

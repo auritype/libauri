@@ -764,8 +764,7 @@ pub type ContinuationPost = Arc<dyn Fn(ContinuationTerminal) + Send + Sync>;
 /// 云端语句结果投递：`(text, score, epoch, stamp)`（整句 TOP-1；Session Actor mailbox）。
 ///
 /// 与 [`NeuralAdmit`] 刻意分开（ADR-0019 交叉禁令 2：云结果不走 `admit_neural`）。
-pub type CloudSentenceAdmit =
-    Arc<dyn Fn(String, f32, u64, Option<ResultStamp>) + Send + Sync>;
+pub type CloudSentenceAdmit = Arc<dyn Fn(String, f32, u64, Option<ResultStamp>) + Send + Sync>;
 
 /// 云端平面载荷（整句推荐 / 续写 / 取消）。互斥，编译期不可混载端侧池。
 pub enum CloudPayload {

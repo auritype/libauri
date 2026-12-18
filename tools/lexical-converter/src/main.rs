@@ -541,7 +541,10 @@ fn run_table(args: &Args, code_space: CodeSpace) -> Result<()> {
             freq
         }
         Some(ref path) => {
-            warn!("frequency source {} missing; 98 falls back to source order", path.display());
+            warn!(
+                "frequency source {} missing; 98 falls back to source order",
+                path.display()
+            );
             HashMap::new()
         }
         None => HashMap::new(),
@@ -1048,7 +1051,6 @@ fn build_dict(
     // ── Sort + Build ──
     let t_build = Instant::now();
 
-
     // 构建报告（字节规范 §7）：声调覆盖率 / 异读 / 可表示性切分
     let tone_coverage_pct = if tone_units_total > 0 {
         100.0 * tone_units_known as f64 / tone_units_total as f64
@@ -1090,7 +1092,12 @@ fn build_dict(
         },
     )
     .map_err(|e| anyhow::anyhow!("AURILEX build: {e}"))?;
-    let segment_uuid: String = built.header.segment_uuid.iter().map(|b| format!("{b:02x}")).collect();
+    let segment_uuid: String = built
+        .header
+        .segment_uuid
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
     write_output(output_dir, &built.image, generation)?;
 
     let segment_mb = built.image.len() as f64 / 1_048_576.0;

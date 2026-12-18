@@ -81,8 +81,8 @@ impl FixturePayloads {
 /// `segment_uuid` hashes the directory plus every payload. Rebuilding identical input
 /// reproduces both; any content or index change yields a new snapshot identity.
 pub fn content_identity(directory: &[u8], payloads: &FixturePayloads) -> ([u8; 16], [u8; 16]) {
-    use sha2::{Digest, Sha256};
     use super::section::{SEC_CODE_DICT, SEC_RECORD_TABLE, SEC_TEXT_POOL};
+    use sha2::{Digest, Sha256};
     let finish = |h: Sha256| {
         let d = h.finalize();
         let mut u = [0u8; 16];
@@ -138,13 +138,19 @@ pub fn assemble_segment(
     let page = PAGE_ALIGN as u64;
     let n_entries = sections.len() + 2;
     if HEADER_BYTES as u64 > page || (n_entries * DIR_ENTRY_BYTES) as u64 > page {
-        return Err(WriteError::Msg(format!("{n_entries} directory entries exceed one page")));
+        return Err(WriteError::Msg(format!(
+            "{n_entries} directory entries exceed one page"
+        )));
     }
     let mut cursor = page + (n_entries * DIR_ENTRY_BYTES) as u64;
     let mut entries = Vec::with_capacity(n_entries);
     let mut payloads = FixturePayloads::default();
     for s in sections {
-        let offset = if s.packed { cursor } else { align_up(cursor, page) };
+        let offset = if s.packed {
+            cursor
+        } else {
+            align_up(cursor, page)
+        };
         entries.push(SectionEntryV1 {
             section_type: s.section_type,
             section_version: 1,
@@ -241,7 +247,9 @@ pub fn write_segment(
     opts.header.directory_offset = PAGE_ALIGN as u64;
     opts.header.file_size = file_size;
     if opts.header.record_count == 0 {
-        if let Some(rec) = entries.iter().find(|e| e.section_type == super::section::SEC_RECORD_TABLE)
+        if let Some(rec) = entries
+            .iter()
+            .find(|e| e.section_type == super::section::SEC_RECORD_TABLE)
         {
             opts.header.record_count = rec.item_count;
             opts.header.code_count = rec.item_count;
@@ -289,7 +297,10 @@ pub fn write_segment(
     }
 
     if opts.fill_checksum {
-        if let Some(cs) = entries.iter().find(|e| e.section_type == SEC_BLOCK_CHECKSUM) {
+        if let Some(cs) = entries
+            .iter()
+            .find(|e| e.section_type == SEC_BLOCK_CHECKSUM)
+        {
             write_block_checksum(&mut file, cs)?;
         }
     }
@@ -373,7 +384,7 @@ pub fn directory_bytes_stable(directory: &[u8]) -> Result<(), WriteError> {
 mod tests {
     use super::*;
     use crate::aurilex::section::{
-        SEC_CODE_DICT_L0, SEC_SHORT_PREFIX_ROW_OFF, SEC_SHORT_PREFIX_ROWS, SEC_SHORT_PREFIX_SLOT,
+        SEC_CODE_DICT_L0, SEC_SHORT_PREFIX_ROWS, SEC_SHORT_PREFIX_ROW_OFF, SEC_SHORT_PREFIX_SLOT,
     };
     use tempfile::tempdir;
 

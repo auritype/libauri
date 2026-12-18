@@ -369,13 +369,7 @@ pub fn build_presentation_frame(
     focus: Option<usize>,
 ) -> PresentationFrame {
     let projection = presentation_projection(candidates, anchor);
-    build_presentation_frame_from_projection(
-        projection,
-        page,
-        page_size,
-        base_revision,
-        focus,
-    )
+    build_presentation_frame_from_projection(projection, page, page_size, base_revision, focus)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

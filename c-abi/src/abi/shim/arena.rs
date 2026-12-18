@@ -620,9 +620,8 @@ mod tests {
     #[test]
     fn preedit_surfaces_project_to_reserved1() {
         use crate::abi::{
-            preedit_surfaces_for_kind, AURI_PREEDIT_KIND_CONTINUATION_HOLD,
-            AURI_PREEDIT_KIND_TEXT, AURI_PREEDIT_SURFACE_PANEL_AUX,
-            AURI_PREEDIT_SURFACE_PANEL_COMPOSITION,
+            preedit_surfaces_for_kind, AURI_PREEDIT_KIND_CONTINUATION_HOLD, AURI_PREEDIT_KIND_TEXT,
+            AURI_PREEDIT_SURFACE_PANEL_AUX, AURI_PREEDIT_SURFACE_PANEL_COMPOSITION,
         };
         assert_eq!(
             preedit_surfaces_for_kind(AURI_PREEDIT_KIND_TEXT, true),
@@ -778,7 +777,7 @@ mod tests {
                     weight: 1.0,
                     source: CandidateSource::Viterbi,
                     match_quality: MatchQuality::Exact,
-                        table_tier: None,
+                    table_tier: None,
                     consumed_syllable_count: 2,
                     word_count: 1,
                     consumed_end: 5,

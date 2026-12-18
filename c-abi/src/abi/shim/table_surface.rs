@@ -49,12 +49,9 @@ impl TableFourMScorer {
         if deadband <= 0.0 || path.is_empty() {
             return None;
         }
-        let mut provider = FourMProvider::load_cached_verified(
-            Path::new(path),
-            "auri-rerank-4m",
-            expected_sha256,
-        )
-        .ok()?;
+        let mut provider =
+            FourMProvider::load_cached_verified(Path::new(path), "auri-rerank-4m", expected_sha256)
+                .ok()?;
         let positions = provider.planned_positions("", &WARMUP_TEXTS);
         let started = Instant::now();
         provider.log_probabilities("", &WARMUP_TEXTS);
@@ -151,12 +148,9 @@ mod tests {
         let Some(path) = model_path() else {
             return;
         };
-        let scorer = TableFourMScorer::new_verified(
-            path.to_str().unwrap(),
-            None,
-            TABLE_SURFACE_DEADBAND,
-        )
-        .expect("calibrated deadband must construct a scorer when the model exists");
+        let scorer =
+            TableFourMScorer::new_verified(path.to_str().unwrap(), None, TABLE_SURFACE_DEADBAND)
+                .expect("calibrated deadband must construct a scorer when the model exists");
         assert!(scorer.knows_all("很好") && scorer.knows_all("很坏"));
         let scores = scorer.log_probabilities("今天天气", &["很坏", "很好"]);
         let delta = scores[1] - scores[0];
@@ -172,12 +166,9 @@ mod tests {
         let Some(path) = model_path() else {
             return;
         };
-        let scorer = TableFourMScorer::new_verified(
-            path.to_str().unwrap(),
-            None,
-            TABLE_SURFACE_DEADBAND,
-        )
-        .expect("scorer");
+        let scorer =
+            TableFourMScorer::new_verified(path.to_str().unwrap(), None, TABLE_SURFACE_DEADBAND)
+                .expect("scorer");
         let scores = scorer.log_probabilities("他", &["说道", "说话"]);
         let delta = scores[1] - scores[0];
         assert!(

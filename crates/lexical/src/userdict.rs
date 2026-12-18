@@ -1104,9 +1104,7 @@ fn valid_pinyin(pinyin: &str) -> bool {
 /// 快照/WAL 加载：仍接受旧键中的隔音 `'`，随后由 [`migrate_surface_code_keys`] 折叠。
 fn valid_persisted_entry(pinyin: &str, text: &str) -> bool {
     !pinyin.is_empty()
-        && pinyin
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b == b'\'')
+        && pinyin.bytes().all(|b| b.is_ascii_lowercase() || b == b'\'')
         && valid_word(text)
 }
 

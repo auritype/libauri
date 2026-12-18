@@ -94,7 +94,11 @@ fn shurufahouxuanci_composed_sentence_keeps_its_own_syllable_ends() {
     let Some(hit) = cands.iter().find(|c| c.text == "输入法后续按次") else {
         eprintln!(
             "SKIP: 词库未召回「输入法后续按次」: {:?}",
-            cands.iter().take(12).map(|c| c.text.as_str()).collect::<Vec<_>>()
+            cands
+                .iter()
+                .take(12)
+                .map(|c| c.text.as_str())
+                .collect::<Vec<_>>()
         );
         return;
     };
@@ -133,7 +137,11 @@ fn lexicon_units_disambiguate_prefix_and_sentence_syllable_ends() {
         &[],
     );
     if let Some(hns) = hunan_cands.iter().find(|c| c.text == "湖南省") {
-        assert_eq!(hns.syllable_ends, vec![2, 5, 10], "湖南省应切为 hu|nan|sheng");
+        assert_eq!(
+            hns.syllable_ends,
+            vec![2, 5, 10],
+            "湖南省应切为 hu|nan|sheng"
+        );
     }
     if let Some(hn) = hunan_cands.iter().find(|c| c.text == "湖南") {
         assert_eq!(hn.syllable_ends, vec![2, 5], "湖南应切为 hu|nan");

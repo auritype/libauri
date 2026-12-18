@@ -10,10 +10,10 @@ use std::time::SystemTime;
 use auri_persist::{Flushable, Sink, Snapshot};
 use auri_protocol::identity::LearningScheme;
 use kernel::foundation::candidate::Candidate;
-use kernel::protocol::mode::{InputScheme, ShuangpinScheme};
 use kernel::protocol::lexical::preference::{
     PreferenceKind, PreferenceScope, PreferenceSource, UserPreferenceEvidence,
 };
+use kernel::protocol::mode::{InputScheme, ShuangpinScheme};
 use kernel::protocol::stage::SegmentHabitService;
 
 use crate::store::{reorder_by_text_scoped, SegmentHabitStore, DEFAULT_CAPACITY};
@@ -138,16 +138,11 @@ impl SegmentHabitService for SegmentHabitServiceAdapter {
     }
 
     fn set_learning_shuangpin(&self, layout: ShuangpinScheme) {
-        self.learning_shuangpin.store(layout.as_u8(), Ordering::Release);
+        self.learning_shuangpin
+            .store(layout.as_u8(), Ordering::Release);
     }
 
-    fn record_scoped(
-        &self,
-        scheme: InputScheme,
-        key: &str,
-        surface: &str,
-        now_ms: u64,
-    ) {
+    fn record_scoped(&self, scheme: InputScheme, key: &str, surface: &str, now_ms: u64) {
         if self.is_read_only() {
             return;
         }
@@ -173,12 +168,7 @@ impl SegmentHabitService for SegmentHabitServiceAdapter {
         self.sink.mark_dirty();
     }
 
-    fn dismiss_scoped(
-        &self,
-        scheme: InputScheme,
-        key: &str,
-        surface: &str,
-    ) -> bool {
+    fn dismiss_scoped(&self, scheme: InputScheme, key: &str, surface: &str) -> bool {
         if self.is_read_only() {
             return false;
         }
@@ -193,12 +183,7 @@ impl SegmentHabitService for SegmentHabitServiceAdapter {
         changed
     }
 
-    fn pin_scoped(
-        &self,
-        scheme: InputScheme,
-        key: &str,
-        surface: &str,
-    ) -> bool {
+    fn pin_scoped(&self, scheme: InputScheme, key: &str, surface: &str) -> bool {
         if self.is_read_only() {
             return false;
         }
@@ -213,12 +198,7 @@ impl SegmentHabitService for SegmentHabitServiceAdapter {
         changed
     }
 
-    fn unpin_scoped(
-        &self,
-        scheme: InputScheme,
-        key: &str,
-        surface: &str,
-    ) -> bool {
+    fn unpin_scoped(&self, scheme: InputScheme, key: &str, surface: &str) -> bool {
         if self.is_read_only() {
             return false;
         }
@@ -233,12 +213,7 @@ impl SegmentHabitService for SegmentHabitServiceAdapter {
         changed
     }
 
-    fn is_pinned_scoped(
-        &self,
-        scheme: InputScheme,
-        key: &str,
-        surface: &str,
-    ) -> bool {
+    fn is_pinned_scoped(&self, scheme: InputScheme, key: &str, surface: &str) -> bool {
         let scope = self.learning_scope(scheme);
         self.inner
             .lock()
@@ -246,12 +221,7 @@ impl SegmentHabitService for SegmentHabitServiceAdapter {
             .is_pinned_scoped(scope, key, surface)
     }
 
-    fn forget_scoped(
-        &self,
-        scheme: InputScheme,
-        key: &str,
-        surface: &str,
-    ) -> bool {
+    fn forget_scoped(&self, scheme: InputScheme, key: &str, surface: &str) -> bool {
         if self.is_read_only() {
             return false;
         }
@@ -270,12 +240,7 @@ impl SegmentHabitService for SegmentHabitServiceAdapter {
         self.reorder_scoped(InputScheme::FullPinyin, key, candidates);
     }
 
-    fn reorder_scoped(
-        &self,
-        scheme: InputScheme,
-        key: &str,
-        candidates: &mut Vec<Candidate>,
-    ) {
+    fn reorder_scoped(&self, scheme: InputScheme, key: &str, candidates: &mut Vec<Candidate>) {
         let scope = self.learning_scope(scheme);
         let g = self.inner.lock().unwrap();
         reorder_by_text_scoped(&g, scope, key, candidates, |c| c.text.as_str());

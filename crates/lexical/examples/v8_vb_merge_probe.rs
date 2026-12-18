@@ -75,7 +75,12 @@ fn parse_args() -> Result<Args, String> {
     let mut a = Args {
         fixture: PathBuf::from("data/v8-wm-probe"),
         out: None,
-        configs: vec!["base".into(), "adv-c1".into(), "adv-b".into(), "stress-100k".into()],
+        configs: vec![
+            "base".into(),
+            "adv-c1".into(),
+            "adv-b".into(),
+            "stress-100k".into(),
+        ],
         // 默认只跑已采用的 Combined；对照仍可用 --indexes scan,userwm,hybrid
         indexes: vec!["hybrid".into()],
         rounds: 30,
@@ -549,7 +554,14 @@ impl Out {
 }
 
 #[inline(never)]
-fn base_only(s: &Static, lo: usize, hi: usize, n: usize, out: &mut Vec<u32>, stats: &mut Stats) -> u64 {
+fn base_only(
+    s: &Static,
+    lo: usize,
+    hi: usize,
+    n: usize,
+    out: &mut Vec<u32>,
+    stats: &mut Stats,
+) -> u64 {
     out.clear();
     let mut acc = 0;
     let cnt = hi - lo;
@@ -713,7 +725,10 @@ fn oracle(s: &Static, oc: &OracleCodes, truth: &Truth, p: &[u8], n: usize) -> Or
         .iter()
         .take(n)
         .map(|&(_, lex)| {
-            let id = (oc.codes[lex as usize].to_vec(), s.text(lex as usize).to_vec());
+            let id = (
+                oc.codes[lex as usize].to_vec(),
+                s.text(lex as usize).to_vec(),
+            );
             (lex, truth.user.contains_key(&id))
         })
         .collect();
@@ -1095,7 +1110,9 @@ fn run_scenario(
         cover.user_yield_skips += st.user_yield_skips;
         cover.max_depth = cover.max_depth.max(st.max_depth);
     }
-    let adv_ok = adv_depth.values().all(|v| v["static_depth"].as_u64().unwrap() > n as u64);
+    let adv_ok = adv_depth
+        .values()
+        .all(|v| v["static_depth"].as_u64().unwrap() > n as u64);
 
     // 查询类标签（同一 Trace 上可多类并存）：short / long / no_match / high_dup / tomb_heavy
     #[derive(Clone, Copy)]
@@ -1241,13 +1258,17 @@ fn run_scenario(
         "tombstone_heavy",
     ];
     let class_counts: Vec<usize> = (0..5)
-        .map(|i| tags.iter().filter(|t| match i {
-            0 => t.short,
-            1 => t.long,
-            2 => t.no_match,
-            3 => t.high_dup,
-            _ => t.tomb_heavy,
-        }).count())
+        .map(|i| {
+            tags.iter()
+                .filter(|t| match i {
+                    0 => t.short,
+                    1 => t.long,
+                    2 => t.no_match,
+                    3 => t.high_dup,
+                    _ => t.tomb_heavy,
+                })
+                .count()
+        })
         .collect();
 
     let sb = summary_us(&mut base_all);
@@ -1360,7 +1381,10 @@ fn run_scenario(
         "  G5 max_rel_p95={p95_ratio_max:.2} G6 max_ΔQ95={p95_dq_max} max_ΔQ99={p99_dq_max} gated={latency_gated}"
     );
     if !adv_depth.is_empty() {
-        println!("  adversarial C1 depth {}", Value::Object(adv_depth.clone()));
+        println!(
+            "  adversarial C1 depth {}",
+            Value::Object(adv_depth.clone())
+        );
     }
     if !oracle_bad.is_empty() {
         println!("  oracle mismatch on {oracle_bad:?}");
@@ -1485,7 +1509,14 @@ fn main() -> ExitCode {
     };
     // 预热：触碰 WM / RANK_TO_LEX / 记录与文本页（Warm 口径）。
     let mut touch = 0u64;
-    for m in [&s.wm.buffer().0, &s.r2l, &s.code_off, &s.codes, &s.rows, &s.text] {
+    for m in [
+        &s.wm.buffer().0,
+        &s.r2l,
+        &s.code_off,
+        &s.codes,
+        &s.rows,
+        &s.text,
+    ] {
         touch ^= m.iter().step_by(4096).fold(0u64, |a, &b| a ^ b as u64);
     }
     std::hint::black_box(touch);
@@ -1523,7 +1554,10 @@ fn main() -> ExitCode {
             "debug_assertions": cfg!(debug_assertions),
             "rounds": args.rounds,
         });
-        let _ = fs::write(dir.join("env.json"), serde_json::to_string_pretty(&env).unwrap() + "\n");
+        let _ = fs::write(
+            dir.join("env.json"),
+            serde_json::to_string_pretty(&env).unwrap() + "\n",
+        );
     }
     if all_ok {
         ExitCode::SUCCESS

@@ -1833,7 +1833,9 @@ fn run_cold(args: &Args) -> Res<(Value, bool)> {
                 }
             }
             stop.store(true, Ordering::Relaxed);
-            let bg_elapsed = bg.join().map_err(|_| "prefetch thread panicked".to_string())?;
+            let bg_elapsed = bg
+                .join()
+                .map_err(|_| "prefetch thread panicked".to_string())?;
             let io1 = proc_self_io_read_bytes();
             let disk1 = sysfs.as_ref().and_then(|s| read_diskstats_ticks(s));
 
@@ -1842,7 +1844,8 @@ fn run_cold(args: &Args) -> Res<(Value, bool)> {
                 (under_lat[((under_lat.len() - 1) as f64 * q) as usize] * 100.0).round() / 100.0
             };
 
-            let wm_pages = fs::metadata(&wm_path).map(|m| m.len()).unwrap_or(0) as f64 / ALIGN as f64;
+            let wm_pages =
+                fs::metadata(&wm_path).map(|m| m.len()).unwrap_or(0) as f64 / ALIGN as f64;
             let r2l_pages =
                 fs::metadata(&r2l_path).map(|m| m.len()).unwrap_or(0) as f64 / ALIGN as f64;
             let pages_per_pass = (wm_pages + r2l_pages).max(1.0);
@@ -2141,10 +2144,7 @@ fn run_segment(args: &Args) -> Res<(Value, bool)> {
     };
 
     let p3 = args.fixture.join("phase3");
-    let image = args
-        .image
-        .clone()
-        .unwrap_or_else(|| p3.join("segment.alx"));
+    let image = args.image.clone().unwrap_or_else(|| p3.join("segment.alx"));
     if !image.is_file() {
         return Err(format!(
             "{} missing — run: cargo run --release -p auri-static-store \
@@ -2200,8 +2200,8 @@ fn run_segment(args: &Args) -> Res<(Value, bool)> {
         "detail": format!("image_dir={} table={}", dir_len, table.len()),
     }));
 
-    let file_size_ok = header.file_size == bytes.len() as u64
-        || header.file_size <= bytes.len() as u64;
+    let file_size_ok =
+        header.file_size == bytes.len() as u64 || header.file_size <= bytes.len() as u64;
     gates.push(json!({
         "name": "M2-S3 file_size",
         "ok": file_size_ok && header.file_size > HEADER_BYTES as u64,

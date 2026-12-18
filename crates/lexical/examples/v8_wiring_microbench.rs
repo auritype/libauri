@@ -200,9 +200,7 @@ fn section_exact(root: &std::path::Path) {
         );
     }
     println!();
-    println!(
-        "note: cold3 ≈ cold1+2×warm1 if exact_cache works; warm3 ≈ 3×warm1"
-    );
+    println!("note: cold3 ≈ cold1+2×warm1 if exact_cache works; warm3 ≈ 3×warm1");
 }
 
 struct Stats {

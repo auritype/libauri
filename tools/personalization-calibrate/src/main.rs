@@ -133,8 +133,8 @@ fn parse_corpus(text: &str) -> Result<CalibrationCorpus, String> {
         if line.is_empty() {
             continue;
         }
-        let case = serde_json::from_str(line)
-            .map_err(|err| format!("line {}: {err}", line_no + 1))?;
+        let case =
+            serde_json::from_str(line).map_err(|err| format!("line {}: {err}", line_no + 1))?;
         cases.push(case);
     }
     Ok(CalibrationCorpus { version: 1, cases })
@@ -142,10 +142,9 @@ fn parse_corpus(text: &str) -> Result<CalibrationCorpus, String> {
 
 fn run(cli: Cli) -> Result<(), String> {
     let corpus = if let Some(path) = &cli.corpus {
-        let text = std::fs::read_to_string(path)
-            .map_err(|err| format!("{}: {err}", path.display()))?;
-        parse_corpus(&text)
-            .map_err(|err| format!("{}: {err}", path.display()))?
+        let text =
+            std::fs::read_to_string(path).map_err(|err| format!("{}: {err}", path.display()))?;
+        parse_corpus(&text).map_err(|err| format!("{}: {err}", path.display()))?
     } else if cli.synthetic > 0 {
         synthetic_corpus(
             cli.synthetic,
@@ -208,10 +207,9 @@ fn run(cli: Cli) -> Result<(), String> {
         }
     }
     if let Some(path) = cli.out {
-        let text = serde_json::to_string_pretty(&points)
-            .map_err(|err| format!("serialize: {err}"))?;
-        std::fs::write(&path, text)
-            .map_err(|err| format!("{}: {err}", path.display()))?;
+        let text =
+            serde_json::to_string_pretty(&points).map_err(|err| format!("serialize: {err}"))?;
+        std::fs::write(&path, text).map_err(|err| format!("{}: {err}", path.display()))?;
         println!("wrote {}", path.display());
     }
     Ok(())
@@ -220,12 +218,7 @@ fn run(cli: Cli) -> Result<(), String> {
 fn print_point(rank: usize, point: &CalibrationPoint) {
     println!(
         "{rank:>4}  {:.3}  {:.3}  {:.4}  {:.4}  {:.4}  {:.3}",
-        point.beta,
-        point.u_max,
-        point.top1,
-        point.mrr,
-        point.ndcg5,
-        point.mean_chosen_rank
+        point.beta, point.u_max, point.top1, point.mrr, point.ndcg5, point.mean_chosen_rank
     );
 }
 

@@ -167,7 +167,10 @@ mod tests {
         let bytes = shell_image();
         let (h, secs) = validate_bytes(&bytes).unwrap();
         assert_eq!(secs.len(), 2);
-        assert_eq!(h.normalization_id, crate::aurilex::constants::NORM_PINYIN_SURFACE_V1);
+        assert_eq!(
+            h.normalization_id,
+            crate::aurilex::constants::NORM_PINYIN_SURFACE_V1
+        );
     }
 
     #[test]
@@ -254,7 +257,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("non-page-multiple.alx");
         std::fs::write(&path, &bytes).unwrap();
-        let seg = open_mapped(&path).expect("open_mapped must succeed regardless of host page size");
+        let seg =
+            open_mapped(&path).expect("open_mapped must succeed regardless of host page size");
         assert_eq!(seg.mmap.len(), bytes.len());
         assert_eq!(seg.sections.len(), 2);
     }

@@ -143,11 +143,15 @@ fn take_systemd_listener() -> io::Result<Option<std::os::unix::net::UnixListener
         return Ok(None);
     };
     let bad = |what: &str| io::Error::new(io::ErrorKind::InvalidData, what.to_string());
-    let pid: u32 = pid.parse().map_err(|_| bad("LISTEN_PID is not an integer"))?;
+    let pid: u32 = pid
+        .parse()
+        .map_err(|_| bad("LISTEN_PID is not an integer"))?;
     if pid != std::process::id() {
         return Ok(None);
     }
-    let n: u32 = fds.parse().map_err(|_| bad("LISTEN_FDS is not an integer"))?;
+    let n: u32 = fds
+        .parse()
+        .map_err(|_| bad("LISTEN_FDS is not an integer"))?;
     match n {
         0 => return Ok(None),
         1 => {}
@@ -199,10 +203,8 @@ impl Shared {
 
     fn current_health(&self) -> CloudHealthCode {
         match self.backend.readiness() {
-            CloudHealthCode::Ok => {
-                CloudHealthCode::from_u8(self.health.load(Ordering::Relaxed))
-                    .unwrap_or(CloudHealthCode::Ok)
-            }
+            CloudHealthCode::Ok => CloudHealthCode::from_u8(self.health.load(Ordering::Relaxed))
+                .unwrap_or(CloudHealthCode::Ok),
             not_ready => not_ready,
         }
     }
@@ -322,9 +324,8 @@ pub async fn serve(
     loop {
         while conns.try_join_next().is_some() {}
         let idle_deadline = shared.opts.idle_exit.and_then(|d| {
-            (shared.in_flight.load(Ordering::Acquire) == 0).then(|| {
-                *shared.last_busy.lock().unwrap_or_else(|e| e.into_inner()) + d
-            })
+            (shared.in_flight.load(Ordering::Acquire) == 0)
+                .then(|| *shared.last_busy.lock().unwrap_or_else(|e| e.into_inner()) + d)
         });
         let idle = async {
             match idle_deadline {
@@ -370,7 +371,10 @@ fn on_accept(shared: &Arc<Shared>, conns: &mut JoinSet<()>, stream: UnixStream) 
     }
     if shared.conns.fetch_add(1, Ordering::AcqRel) >= shared.opts.max_connections {
         shared.conns.fetch_sub(1, Ordering::AcqRel);
-        warn!("connection limit {} reached; dropping", shared.opts.max_connections);
+        warn!(
+            "connection limit {} reached; dropping",
+            shared.opts.max_connections
+        );
         return;
     }
     let guard = ConnGuard(Arc::clone(shared));
@@ -481,7 +485,10 @@ async fn next_message(
             return if asm.buffered() == 0 {
                 Ok(None)
             } else {
-                Err(io::Error::new(io::ErrorKind::UnexpectedEof, "truncated frame"))
+                Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "truncated frame",
+                ))
             };
         }
         asm.feed(&chunk[..n]);
@@ -569,9 +576,15 @@ async fn admit(shared: &Arc<Shared>, conn: &Arc<Conn>, key: Key, req: Req) -> io
     let verdict = {
         let mut t = conn.table();
         if t.contains_key(&key) {
-            Some(reject(CloudHealthCode::NetworkError, "duplicate request id"))
+            Some(reject(
+                CloudHealthCode::NetworkError,
+                "duplicate request id",
+            ))
         } else if t.len() >= shared.opts.max_in_flight {
-            Some(reject(CloudHealthCode::RateLimited, "too many in-flight requests"))
+            Some(reject(
+                CloudHealthCode::RateLimited,
+                "too many in-flight requests",
+            ))
         } else {
             t.insert(
                 key,

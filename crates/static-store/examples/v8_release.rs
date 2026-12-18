@@ -54,7 +54,9 @@ fn parse(mut it: impl Iterator<Item = String>) -> Result<Args, String> {
 
 fn run() -> Result<(), String> {
     let mut it = env::args().skip(1);
-    let cmd = it.next().ok_or("subcommand: inspect|publish|verify|status")?;
+    let cmd = it
+        .next()
+        .ok_or("subcommand: inspect|publish|verify|status")?;
     let a = parse(it)?;
     let root = || a.root.clone().ok_or("--root required");
     match cmd.as_str() {
@@ -63,9 +65,15 @@ fn run() -> Result<(), String> {
             let view = open_mapped(&seg).map_err(|e| e.to_string())?;
             let r = size_report(&view.header, &view.sections);
             if a.json {
-                println!("{}", serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?);
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?
+                );
             } else {
-                println!("{:<22} {:>7} {:>12} {:>8}  class", "section", "type", "bytes", "pages");
+                println!(
+                    "{:<22} {:>7} {:>12} {:>8}  class",
+                    "section", "type", "bytes", "pages"
+                );
                 for s in &r.sections {
                     println!(
                         "{:<22} 0x{:04x} {:>12} {:>8}  {:?}",
@@ -73,7 +81,11 @@ fn run() -> Result<(), String> {
                     );
                 }
                 let mib = |b: u64| b as f64 / (1024.0 * 1024.0);
-                println!("file_size            {:>12} ({:.2} MiB)", r.file_size, mib(r.file_size));
+                println!(
+                    "file_size            {:>12} ({:.2} MiB)",
+                    r.file_size,
+                    mib(r.file_size)
+                );
                 println!(
                     "index_size (R1)      {:>12} ({:.2} MiB) = core {} + hot {}",
                     r.index_size_bytes,
@@ -81,7 +93,11 @@ fn run() -> Result<(), String> {
                     r.index_core_bytes,
                     r.hot_first_screen_bytes
                 );
-                println!("payload              {:>12} ({:.2} MiB)", r.payload_bytes, mib(r.payload_bytes));
+                println!(
+                    "payload              {:>12} ({:.2} MiB)",
+                    r.payload_bytes,
+                    mib(r.payload_bytes)
+                );
                 println!("integrity            {:>12}", r.integrity_bytes);
                 println!("header+directory     {:>12}", r.header_directory_bytes);
                 println!("padding              {:>12}", r.padding_bytes);
@@ -97,7 +113,10 @@ fn run() -> Result<(), String> {
                 None => BTreeMap::new(),
             };
             let m = publish(&root()?, &seg, gen, gates).map_err(|e| e.to_string())?;
-            println!("{}", serde_json::to_string_pretty(&m).map_err(|e| e.to_string())?);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&m).map_err(|e| e.to_string())?
+            );
         }
         "verify" => {
             let m = verify_release(&root()?).map_err(|e| e.to_string())?;
@@ -111,7 +130,10 @@ fn run() -> Result<(), String> {
         "status" => {
             let m = verify_release(&root()?).map_err(|e| e.to_string())?;
             let path = m.segments.first().map(|s| s.path.as_str()).unwrap_or("-");
-            println!("manifest={} segment={path}", auri_static_store::aurilex::release::MANIFEST_FILE);
+            println!(
+                "manifest={} segment={path}",
+                auri_static_store::aurilex::release::MANIFEST_FILE
+            );
         }
         other => return Err(format!("unknown subcommand {other}")),
     }

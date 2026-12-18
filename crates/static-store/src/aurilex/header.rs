@@ -87,9 +87,7 @@ pub const fn identity_for(space: CodeSpace) -> (u32, [u8; 16]) {
 
 /// Reverse identity lookup. `None` means this pair is not a known code space.
 pub fn code_space_of(normalization_id: u32, codec_uuid: [u8; 16]) -> Option<CodeSpace> {
-    if normalization_id == NORM_PINYIN_SURFACE_V1
-        && codec_uuid == CODEC_UUID_FULL_PINYIN_V1
-    {
+    if normalization_id == NORM_PINYIN_SURFACE_V1 && codec_uuid == CODEC_UUID_FULL_PINYIN_V1 {
         return Some(CodeSpace::Pinyin);
     }
     if normalization_id == NORM_TABLE_SURFACE_V1 && codec_uuid == CODEC_UUID_WUBI86_V1 {

@@ -166,7 +166,6 @@ mod tests {
         assert!(buf.is_empty());
     }
 
-
     #[test]
     fn wubi_variant_is_composition_semantic_but_switches_are_not() {
         let old = CoreConfig::default();

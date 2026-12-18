@@ -211,14 +211,19 @@ fn build_code_dict(codes: &[&[u8]], b: usize) -> Result<Vec<u8>, BuildError> {
                 chunk.push(((l as u8) << 4) | suf.len() as u8);
             } else {
                 if l > 255 || suf.len() > 255 {
-                    return Err(BuildError::Layout(format!("CODE_DICT block {j}: lcp/suffix > 255")));
+                    return Err(BuildError::Layout(format!(
+                        "CODE_DICT block {j}: lcp/suffix > 255"
+                    )));
                 }
                 chunk.extend_from_slice(&[0xFF, l as u8, suf.len() as u8]);
             }
             chunk.extend_from_slice(suf);
         }
         if chunk.len() >= PAGE_ALIGN {
-            return Err(BuildError::Layout(format!("CODE_DICT block {j}: {} B ≥ one page", chunk.len())));
+            return Err(BuildError::Layout(format!(
+                "CODE_DICT block {j}: {} B ≥ one page",
+                chunk.len()
+            )));
         }
         encoded.push(chunk);
     }
@@ -252,7 +257,9 @@ fn build_code_dict(codes: &[&[u8]], b: usize) -> Result<Vec<u8>, BuildError> {
             j += 1;
         }
         if entries.is_empty() {
-            return Err(BuildError::Layout("CODE_DICT head does not fit a page".into()));
+            return Err(BuildError::Layout(
+                "CODE_DICT head does not fit a page".into(),
+            ));
         }
         let mut page = vec![0u8; PAGE_ALIGN];
         let cnt = entries.len();
@@ -414,11 +421,7 @@ pub fn initials_for(code: &[u8], units: &[u8]) -> Option<String> {
 }
 
 /// `AURIINIT` v2: `magic, version, key_count, offset[key_count], {key_len u8, key, n u16, lex u32[n]}`.
-fn build_initials(
-    codes: &[&[u8]],
-    entries: &[LexEntry],
-    rank_to_lex: &[u32],
-) -> (Vec<u8>, usize) {
+fn build_initials(codes: &[&[u8]], entries: &[LexEntry], rank_to_lex: &[u32]) -> (Vec<u8>, usize) {
     let mut key_ids: HashMap<String, u32> = HashMap::new();
     let mut keys: Vec<String> = Vec::new();
     let mut counts: Vec<u32> = Vec::new();
@@ -526,7 +529,10 @@ pub fn build_segment(
     }
     let codes: Vec<&[u8]> = entries.iter().map(|e| e.code.as_bytes()).collect();
     let texts: Vec<&str> = entries.iter().map(|e| e.text.as_str()).collect();
-    let chars: Vec<u32> = entries.iter().map(|e| e.text.chars().count() as u32).collect();
+    let chars: Vec<u32> = entries
+        .iter()
+        .map(|e| e.text.chars().count() as u32)
+        .collect();
 
     let mut order: Vec<u32> = (0..n as u32).collect();
     order.sort_unstable_by(|&a, &b| {
@@ -622,17 +628,87 @@ pub fn build_segment(
     let meta_len = wm_sec.meta_bytes.len() as u32;
     let char_meta_len = char_wm.meta_bytes.len() as u32;
     let planned = vec![
-        sec(SEC_CODE_DICT_L0, enc::LB_TABLE_V1, l0.len() / 4, 4, false, l0),
-        sec(SEC_SHORT_PREFIX_SLOT, enc::U8, sp.slot.len(), 1, true, sp.slot),
-        sec(SEC_SHORT_PREFIX_ROW_OFF, enc::U16_LE, sp.row_off.len() / 2, 2, true, sp.row_off),
-        sec(SEC_SHORT_PREFIX_ROWS, enc::SHORT_ROW_INLINE_V1, sp.slots, 0, false, sp.rows),
+        sec(
+            SEC_CODE_DICT_L0,
+            enc::LB_TABLE_V1,
+            l0.len() / 4,
+            4,
+            false,
+            l0,
+        ),
+        sec(
+            SEC_SHORT_PREFIX_SLOT,
+            enc::U8,
+            sp.slot.len(),
+            1,
+            true,
+            sp.slot,
+        ),
+        sec(
+            SEC_SHORT_PREFIX_ROW_OFF,
+            enc::U16_LE,
+            sp.row_off.len() / 2,
+            2,
+            true,
+            sp.row_off,
+        ),
+        sec(
+            SEC_SHORT_PREFIX_ROWS,
+            enc::SHORT_ROW_INLINE_V1,
+            sp.slots,
+            0,
+            false,
+            sp.rows,
+        ),
         sec(SEC_CODE_DICT, enc::FC_DICT_V2, n, 0, false, code_dict),
-        sec(SEC_WAVELET_META, enc::NONE, 1, meta_len, false, wm_sec.meta_bytes.to_vec()),
-        sec(SEC_WAVELET_BITS, enc::WM_SEPARATED, n, 0, false, wm_sec.bits),
-        sec(SEC_RANK_TO_LEX, enc::U32_LE, n, 4, false, encode_rank_to_lex_bytes(&wm_sec.rank_to_lex)),
-        sec(SEC_CHAR_LEX, enc::U32_LE, char_lex.len(), 4, false, encode_rank_to_lex_bytes(&char_lex)),
-        sec(SEC_CHAR_WM_META, enc::NONE, 1, char_meta_len, false, char_wm.meta_bytes.to_vec()),
-        sec(SEC_CHAR_WM_BITS, enc::WM_SEPARATED, char_lex.len(), 0, false, char_wm.bits),
+        sec(
+            SEC_WAVELET_META,
+            enc::NONE,
+            1,
+            meta_len,
+            false,
+            wm_sec.meta_bytes.to_vec(),
+        ),
+        sec(
+            SEC_WAVELET_BITS,
+            enc::WM_SEPARATED,
+            n,
+            0,
+            false,
+            wm_sec.bits,
+        ),
+        sec(
+            SEC_RANK_TO_LEX,
+            enc::U32_LE,
+            n,
+            4,
+            false,
+            encode_rank_to_lex_bytes(&wm_sec.rank_to_lex),
+        ),
+        sec(
+            SEC_CHAR_LEX,
+            enc::U32_LE,
+            char_lex.len(),
+            4,
+            false,
+            encode_rank_to_lex_bytes(&char_lex),
+        ),
+        sec(
+            SEC_CHAR_WM_META,
+            enc::NONE,
+            1,
+            char_meta_len,
+            false,
+            char_wm.meta_bytes.to_vec(),
+        ),
+        sec(
+            SEC_CHAR_WM_BITS,
+            enc::WM_SEPARATED,
+            char_lex.len(),
+            0,
+            false,
+            char_wm.bits,
+        ),
         sec(
             SEC_CHAR_RANK_TO_POS,
             enc::U32_LE,
@@ -641,10 +717,24 @@ pub fn build_segment(
             false,
             encode_rank_to_lex_bytes(&char_wm.rank_to_lex),
         ),
-        sec(SEC_INITIALS, enc::INITIALS_V2, initials_keys, 0, false, initials),
+        sec(
+            SEC_INITIALS,
+            enc::INITIALS_V2,
+            initials_keys,
+            0,
+            false,
+            initials,
+        ),
         sec(SEC_RECORD_TABLE, enc::RECORD_ROW_V2, n, 16, false, records),
         sec(SEC_TEXT_POOL, enc::UTF8_POOL, n, 0, false, text_pool),
-        sec(SEC_READING_POOL, enc::READING_POOL_V1, readings_distinct, 0, false, reading_pool),
+        sec(
+            SEC_READING_POOL,
+            enc::READING_POOL_V1,
+            readings_distinct,
+            0,
+            false,
+            reading_pool,
+        ),
     ];
 
     let header = FileHeaderV1 {
@@ -712,8 +802,14 @@ mod tests {
         assert_eq!(texts, vec!["中国", "中", "种", "中国人"]);
         assert_eq!(seg.exact_range(b"zhong").1 - seg.exact_range(b"zhong").0, 2);
         assert_eq!(seg.code(0).unwrap(), b"a");
-        let fs = seg.first_screen(b"z", &mut QueryStats::default()).unwrap().unwrap();
-        assert_eq!(fs.iter().map(|c| c.text).collect::<Vec<_>>(), vec!["中国", "中", "种", "中国人", "中国"]);
+        let fs = seg
+            .first_screen(b"z", &mut QueryStats::default())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            fs.iter().map(|c| c.text).collect::<Vec<_>>(),
+            vec!["中国", "中", "种", "中国人", "中国"]
+        );
     }
 
     #[test]
@@ -749,7 +845,10 @@ mod tests {
 
     #[test]
     fn empty_and_bad_entries_rejected() {
-        assert_eq!(build_segment(vec![], &BuildOptions::default()).err(), Some(BuildError::Empty));
+        assert_eq!(
+            build_segment(vec![], &BuildOptions::default()).err(),
+            Some(BuildError::Empty)
+        );
         assert!(matches!(
             build_segment(vec![LexEntry::new("", "x", 1)], &BuildOptions::default()),
             Err(BuildError::BadEntry(_))

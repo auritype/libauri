@@ -275,7 +275,10 @@ pub(crate) fn dot_f32_rows(
         .checked_mul(stride)
         .and_then(|off| off.checked_add(query.len()))
         .expect("dot_f32_rows: index overflow");
-    assert!(keys.len() >= keys_need, "dot_f32_rows: keys buffer too short");
+    assert!(
+        keys.len() >= keys_need,
+        "dot_f32_rows: keys buffer too short"
+    );
     #[cfg(not(feature = "force-scalar"))]
     {
         #[cfg(target_arch = "x86_64")]
@@ -350,7 +353,10 @@ pub(crate) fn dot_f32_heads_strided(
     let step_end = out_offset
         .checked_add(count)
         .expect("dot_f32_heads: out_offset + count overflow");
-    assert!(step_end <= out_stride, "dot_f32_heads: out_offset + count > out_stride");
+    assert!(
+        step_end <= out_stride,
+        "dot_f32_heads: out_offset + count > out_stride"
+    );
     let out_need = (heads - 1)
         .checked_mul(out_stride)
         .and_then(|base| base.checked_add(step_end))
@@ -371,8 +377,14 @@ pub(crate) fn dot_f32_heads_strided(
         .and_then(|off| off.checked_add(q_need))
         .expect("dot_f32_heads: keys index overflow");
     assert!(out.len() >= out_need, "dot_f32_heads: out buffer too short");
-    assert!(query.len() >= q_need, "dot_f32_heads: query buffer too short");
-    assert!(keys.len() >= keys_need, "dot_f32_heads: keys buffer too short");
+    assert!(
+        query.len() >= q_need,
+        "dot_f32_heads: query buffer too short"
+    );
+    assert!(
+        keys.len() >= keys_need,
+        "dot_f32_heads: keys buffer too short"
+    );
     #[cfg(not(feature = "force-scalar"))]
     {
         #[cfg(target_arch = "x86_64")]
@@ -605,33 +617,57 @@ mod x86 {
             let mut i = 0usize;
             while i + 32 <= width {
                 let x0 = _mm256_loadu_ps(xp.add(i));
-                let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r0.add(i) as *const __m128i)));
-                let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r1.add(i) as *const __m128i)));
-                let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r2.add(i) as *const __m128i)));
+                let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r0.add(i) as *const __m128i
+                )));
+                let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r1.add(i) as *const __m128i
+                )));
+                let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r2.add(i) as *const __m128i
+                )));
                 a00 = _mm256_fmadd_ps(x0, b0, a00);
                 a10 = _mm256_fmadd_ps(x0, b1, a10);
                 a20 = _mm256_fmadd_ps(x0, b2, a20);
 
                 let x1 = _mm256_loadu_ps(xp.add(i + 8));
-                let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r0.add(i + 8) as *const __m128i)));
-                let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r1.add(i + 8) as *const __m128i)));
-                let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r2.add(i + 8) as *const __m128i)));
+                let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r0.add(i + 8) as *const __m128i
+                )));
+                let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r1.add(i + 8) as *const __m128i
+                )));
+                let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r2.add(i + 8) as *const __m128i
+                )));
                 a01 = _mm256_fmadd_ps(x1, b0, a01);
                 a11 = _mm256_fmadd_ps(x1, b1, a11);
                 a21 = _mm256_fmadd_ps(x1, b2, a21);
 
                 let x2 = _mm256_loadu_ps(xp.add(i + 16));
-                let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r0.add(i + 16) as *const __m128i)));
-                let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r1.add(i + 16) as *const __m128i)));
-                let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r2.add(i + 16) as *const __m128i)));
+                let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r0.add(i + 16) as *const __m128i
+                )));
+                let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r1.add(i + 16) as *const __m128i
+                )));
+                let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r2.add(i + 16) as *const __m128i
+                )));
                 a02 = _mm256_fmadd_ps(x2, b0, a02);
                 a12 = _mm256_fmadd_ps(x2, b1, a12);
                 a22 = _mm256_fmadd_ps(x2, b2, a22);
 
                 let x3 = _mm256_loadu_ps(xp.add(i + 24));
-                let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r0.add(i + 24) as *const __m128i)));
-                let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r1.add(i + 24) as *const __m128i)));
-                let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r2.add(i + 24) as *const __m128i)));
+                let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r0.add(i + 24) as *const __m128i
+                )));
+                let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r1.add(i + 24) as *const __m128i
+                )));
+                let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r2.add(i + 24) as *const __m128i
+                )));
                 a03 = _mm256_fmadd_ps(x3, b0, a03);
                 a13 = _mm256_fmadd_ps(x3, b1, a13);
                 a23 = _mm256_fmadd_ps(x3, b2, a23);
@@ -639,17 +675,32 @@ mod x86 {
             }
             while i + 8 <= width {
                 let xv = _mm256_loadu_ps(xp.add(i));
-                let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r0.add(i) as *const __m128i)));
-                let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r1.add(i) as *const __m128i)));
-                let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r2.add(i) as *const __m128i)));
+                let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r0.add(i) as *const __m128i
+                )));
+                let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r1.add(i) as *const __m128i
+                )));
+                let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    r2.add(i) as *const __m128i
+                )));
                 a00 = _mm256_fmadd_ps(xv, b0, a00);
                 a10 = _mm256_fmadd_ps(xv, b1, a10);
                 a20 = _mm256_fmadd_ps(xv, b2, a20);
                 i += 8;
             }
-            let mut t0 = hsum256(_mm256_add_ps(_mm256_add_ps(a00, a01), _mm256_add_ps(a02, a03)));
-            let mut t1 = hsum256(_mm256_add_ps(_mm256_add_ps(a10, a11), _mm256_add_ps(a12, a13)));
-            let mut t2 = hsum256(_mm256_add_ps(_mm256_add_ps(a20, a21), _mm256_add_ps(a22, a23)));
+            let mut t0 = hsum256(_mm256_add_ps(
+                _mm256_add_ps(a00, a01),
+                _mm256_add_ps(a02, a03),
+            ));
+            let mut t1 = hsum256(_mm256_add_ps(
+                _mm256_add_ps(a10, a11),
+                _mm256_add_ps(a12, a13),
+            ));
+            let mut t2 = hsum256(_mm256_add_ps(
+                _mm256_add_ps(a20, a21),
+                _mm256_add_ps(a22, a23),
+            ));
             while i < width {
                 let xv = *xp.add(i);
                 t0 += xv * f32::from(*r0.add(i));
@@ -709,37 +760,56 @@ mod x86 {
                 let mut a23 = _mm256_setzero_ps();
                 let mut i = 0usize;
                 while i + 32 <= width {
-                    let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r.add(i) as *const __m128i)));
+                    let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                        r.add(i) as *const __m128i
+                    )));
                     a00 = _mm256_fmadd_ps(_mm256_loadu_ps(x0p.add(i)), b0, a00);
                     a10 = _mm256_fmadd_ps(_mm256_loadu_ps(x1p.add(i)), b0, a10);
                     a20 = _mm256_fmadd_ps(_mm256_loadu_ps(x2p.add(i)), b0, a20);
 
-                    let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r.add(i + 8) as *const __m128i)));
+                    let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                        r.add(i + 8) as *const __m128i,
+                    )));
                     a01 = _mm256_fmadd_ps(_mm256_loadu_ps(x0p.add(i + 8)), b1, a01);
                     a11 = _mm256_fmadd_ps(_mm256_loadu_ps(x1p.add(i + 8)), b1, a11);
                     a21 = _mm256_fmadd_ps(_mm256_loadu_ps(x2p.add(i + 8)), b1, a21);
 
-                    let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r.add(i + 16) as *const __m128i)));
+                    let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                        r.add(i + 16) as *const __m128i,
+                    )));
                     a02 = _mm256_fmadd_ps(_mm256_loadu_ps(x0p.add(i + 16)), b2, a02);
                     a12 = _mm256_fmadd_ps(_mm256_loadu_ps(x1p.add(i + 16)), b2, a12);
                     a22 = _mm256_fmadd_ps(_mm256_loadu_ps(x2p.add(i + 16)), b2, a22);
 
-                    let b3 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r.add(i + 24) as *const __m128i)));
+                    let b3 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                        r.add(i + 24) as *const __m128i,
+                    )));
                     a03 = _mm256_fmadd_ps(_mm256_loadu_ps(x0p.add(i + 24)), b3, a03);
                     a13 = _mm256_fmadd_ps(_mm256_loadu_ps(x1p.add(i + 24)), b3, a13);
                     a23 = _mm256_fmadd_ps(_mm256_loadu_ps(x2p.add(i + 24)), b3, a23);
                     i += 32;
                 }
                 while i + 8 <= width {
-                    let bv = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r.add(i) as *const __m128i)));
+                    let bv = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                        r.add(i) as *const __m128i
+                    )));
                     a00 = _mm256_fmadd_ps(_mm256_loadu_ps(x0p.add(i)), bv, a00);
                     a10 = _mm256_fmadd_ps(_mm256_loadu_ps(x1p.add(i)), bv, a10);
                     a20 = _mm256_fmadd_ps(_mm256_loadu_ps(x2p.add(i)), bv, a20);
                     i += 8;
                 }
-                let mut t0 = hsum256(_mm256_add_ps(_mm256_add_ps(a00, a01), _mm256_add_ps(a02, a03)));
-                let mut t1 = hsum256(_mm256_add_ps(_mm256_add_ps(a10, a11), _mm256_add_ps(a12, a13)));
-                let mut t2 = hsum256(_mm256_add_ps(_mm256_add_ps(a20, a21), _mm256_add_ps(a22, a23)));
+                let mut t0 = hsum256(_mm256_add_ps(
+                    _mm256_add_ps(a00, a01),
+                    _mm256_add_ps(a02, a03),
+                ));
+                let mut t1 = hsum256(_mm256_add_ps(
+                    _mm256_add_ps(a10, a11),
+                    _mm256_add_ps(a12, a13),
+                ));
+                let mut t2 = hsum256(_mm256_add_ps(
+                    _mm256_add_ps(a20, a21),
+                    _mm256_add_ps(a22, a23),
+                ));
                 while i < width {
                     let wv = f32::from(*r.add(i));
                     t0 += *x0p.add(i) * wv;
@@ -771,10 +841,18 @@ mod x86 {
                 let mut a13 = _mm256_setzero_ps();
                 let mut i = 0usize;
                 while i + 32 <= width {
-                    let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r.add(i) as *const __m128i)));
-                    let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r.add(i + 8) as *const __m128i)));
-                    let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r.add(i + 16) as *const __m128i)));
-                    let b3 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r.add(i + 24) as *const __m128i)));
+                    let b0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                        r.add(i) as *const __m128i
+                    )));
+                    let b1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                        r.add(i + 8) as *const __m128i,
+                    )));
+                    let b2 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                        r.add(i + 16) as *const __m128i,
+                    )));
+                    let b3 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                        r.add(i + 24) as *const __m128i,
+                    )));
                     a00 = _mm256_fmadd_ps(_mm256_loadu_ps(x0p.add(i)), b0, a00);
                     a01 = _mm256_fmadd_ps(_mm256_loadu_ps(x0p.add(i + 8)), b1, a01);
                     a02 = _mm256_fmadd_ps(_mm256_loadu_ps(x0p.add(i + 16)), b2, a02);
@@ -786,13 +864,21 @@ mod x86 {
                     i += 32;
                 }
                 while i + 8 <= width {
-                    let bv = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(r.add(i) as *const __m128i)));
+                    let bv = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                        r.add(i) as *const __m128i
+                    )));
                     a00 = _mm256_fmadd_ps(_mm256_loadu_ps(x0p.add(i)), bv, a00);
                     a10 = _mm256_fmadd_ps(_mm256_loadu_ps(x1p.add(i)), bv, a10);
                     i += 8;
                 }
-                let mut t0 = hsum256(_mm256_add_ps(_mm256_add_ps(a00, a01), _mm256_add_ps(a02, a03)));
-                let mut t1 = hsum256(_mm256_add_ps(_mm256_add_ps(a10, a11), _mm256_add_ps(a12, a13)));
+                let mut t0 = hsum256(_mm256_add_ps(
+                    _mm256_add_ps(a00, a01),
+                    _mm256_add_ps(a02, a03),
+                ));
+                let mut t1 = hsum256(_mm256_add_ps(
+                    _mm256_add_ps(a10, a11),
+                    _mm256_add_ps(a12, a13),
+                ));
                 while i < width {
                     let wv = f32::from(*r.add(i));
                     t0 += *x0p.add(i) * wv;
@@ -1096,10 +1182,8 @@ mod x86 {
                         _mm256_loadu_ps(k.add(24)),
                         zero,
                     );
-                    let total = hsum256(_mm256_add_ps(
-                        _mm256_add_ps(a0, a1),
-                        _mm256_add_ps(a2, a3),
-                    ));
+                    let total =
+                        hsum256(_mm256_add_ps(_mm256_add_ps(a0, a1), _mm256_add_ps(a2, a3)));
                     *out.get_unchecked_mut(head * out_stride + out_offset + step) = total;
                 }
             }
@@ -1183,10 +1267,8 @@ mod x86 {
                         zero,
                         _mm256_mul_ps(_mm256_loadu_ps(q.add(24)), _mm256_loadu_ps(k.add(24))),
                     );
-                    let total = hsum256(_mm256_add_ps(
-                        _mm256_add_ps(a0, a1),
-                        _mm256_add_ps(a2, a3),
-                    ));
+                    let total =
+                        hsum256(_mm256_add_ps(_mm256_add_ps(a0, a1), _mm256_add_ps(a2, a3)));
                     *out.get_unchecked_mut(head * out_stride + out_offset + step) = total;
                 }
             }
@@ -1470,7 +1552,11 @@ mod tests {
                 for (index, got) in out.iter().enumerate() {
                     let row = &rows[index * width..(index + 1) * width];
                     let want = dot_i8(&a, row) * scales[index];
-                    assert_eq!(got.to_bits(), want.to_bits(), "width={width} count={count} row={index}");
+                    assert_eq!(
+                        got.to_bits(),
+                        want.to_bits(),
+                        "width={width} count={count} row={index}"
+                    );
                 }
             }
         }
@@ -1488,7 +1574,13 @@ mod tests {
                 dot_i8_mat(&x, m_rows, width, &weights, outputs, &scales, &mut got);
                 for m in 0..m_rows {
                     let mut want = vec![0.0f32; outputs];
-                    dot_i8_many(&x[m * width..(m + 1) * width], &weights, width, &scales, &mut want);
+                    dot_i8_many(
+                        &x[m * width..(m + 1) * width],
+                        &weights,
+                        width,
+                        &scales,
+                        &mut want,
+                    );
                     for o in 0..outputs {
                         assert_eq!(
                             got[m * outputs + o].to_bits(),
@@ -1589,8 +1681,7 @@ mod tests {
                         let mut per_head = vec![0.0f32; count];
                         dot_f32_rows(q, &keys[head * width..], stride, count, &mut per_head);
                         for (step, want_rows) in per_head.iter().enumerate() {
-                            let want =
-                                dot_f32(q, &keys[step * stride + head * width..][..width]);
+                            let want = dot_f32(q, &keys[step * stride + head * width..][..width]);
                             let got = got[head * count + step];
                             assert_eq!(
                                 got.to_bits(),
@@ -1699,8 +1790,7 @@ mod tests {
                 // SAFETY: same feature check as above.
                 unsafe { x86::dot_f32_rows_avx(&query, &keys, n + 2, 3, &mut rows) };
                 for (index, got) in rows.iter().enumerate() {
-                    let want =
-                        dot_f32_scalar(&query, &keys[index * (n + 2)..index * (n + 2) + n]);
+                    let want = dot_f32_scalar(&query, &keys[index * (n + 2)..index * (n + 2) + n]);
                     assert!(
                         (got - want).abs() <= want.abs().max(1.0) * 1e-5,
                         "rows n={n} row={index}: {got} vs {want}"

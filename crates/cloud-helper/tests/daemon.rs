@@ -7,9 +7,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use auri_cloud_helper::backend::{
-    Backend, BackendError, BoxFut, ContinuationInput, SentenceInput,
-};
+use auri_cloud_helper::backend::{Backend, BackendError, BoxFut, ContinuationInput, SentenceInput};
 use auri_cloud_helper::server::{self, ExitReason, ServerOptions};
 use auri_cloud_proto::*;
 use auri_protocol::SessionId;
@@ -82,10 +80,11 @@ impl Backend for Fake {
         cancel: &'a AtomicBool,
     ) -> BoxFut<'a, Result<String, BackendError>> {
         Box::pin(async move {
-            self.continuations
-                .lock()
-                .unwrap()
-                .push((i.left.into(), i.right.into(), i.task_context.into()));
+            self.continuations.lock().unwrap().push((
+                i.left.into(),
+                i.right.into(),
+                i.task_context.into(),
+            ));
             let v = self.behave(i.left, cancel).await?;
             Ok(v.into_iter().next().unwrap_or_default())
         })
@@ -228,7 +227,11 @@ async fn wait_until(what: &str, mut f: impl FnMut() -> bool) {
 async fn socket_is_private_and_stale_files_are_replaced_but_live_ones_are_not() {
     let h = start(opts()).await;
     let sock_mode = std::fs::metadata(&h.path).unwrap().permissions().mode() & 0o777;
-    let dir_mode = std::fs::metadata(h.path.parent().unwrap()).unwrap().permissions().mode() & 0o777;
+    let dir_mode = std::fs::metadata(h.path.parent().unwrap())
+        .unwrap()
+        .permissions()
+        .mode()
+        & 0o777;
     assert_eq!(sock_mode, 0o600);
     assert_eq!(dir_mode, 0o700);
     // A live listener at the path is refused.
@@ -329,7 +332,9 @@ async fn request_before_hello_and_garbage_close_the_connection() {
 
     let mut g = h.client().await;
     g.handshake().await;
-    g.s.write_all(b"this is definitely not a frame!!").await.unwrap();
+    g.s.write_all(b"this is definitely not a frame!!")
+        .await
+        .unwrap();
     g.expect_eof().await;
 
     // Server is still healthy.
@@ -356,9 +361,19 @@ async fn cancel_aborts_request_and_sends_no_reply() {
     let mut c = h.client().await;
     c.handshake().await;
     c.sentence(1, 1, "hang").await;
-    wait_until("request started", || h.backend.started.load(Ordering::SeqCst) == 1).await;
-    c.send(&Cancel { session: SessionId(1), request_id: 1 }).await;
-    wait_until("future dropped", || h.backend.dropped.load(Ordering::SeqCst) == 1).await;
+    wait_until("request started", || {
+        h.backend.started.load(Ordering::SeqCst) == 1
+    })
+    .await;
+    c.send(&Cancel {
+        session: SessionId(1),
+        request_id: 1,
+    })
+    .await;
+    wait_until("future dropped", || {
+        h.backend.dropped.load(Ordering::SeqCst) == 1
+    })
+    .await;
     // The next reply on the wire belongs to the next request, not the cancelled one.
     c.sentence(1, 2, "ok").await;
     match c.recv().await {
@@ -375,7 +390,11 @@ async fn cancel_flag_is_visible_to_cooperative_backends() {
     c.handshake().await;
     c.continuation(1, 1, "slow", "").await;
     wait_until("started", || h.backend.started.load(Ordering::SeqCst) == 1).await;
-    c.send(&Cancel { session: SessionId(1), request_id: 1 }).await;
+    c.send(&Cancel {
+        session: SessionId(1),
+        request_id: 1,
+    })
+    .await;
     wait_until("dropped", || h.backend.dropped.load(Ordering::SeqCst) == 1).await;
     // abort() may drop the future before it polls the flag; either way it is gone.
     c.sentence(1, 2, "ok").await;
@@ -391,11 +410,24 @@ async fn cancel_session_only_hits_that_session() {
     c.sentence(1, 1, "hang").await;
     c.sentence(1, 2, "hang").await;
     c.sentence(2, 1, "hang").await;
-    wait_until("3 started", || h.backend.started.load(Ordering::SeqCst) == 3).await;
-    c.send(&CancelSession { session: SessionId(1) }).await;
-    wait_until("2 dropped", || h.backend.dropped.load(Ordering::SeqCst) == 2).await;
+    wait_until("3 started", || {
+        h.backend.started.load(Ordering::SeqCst) == 3
+    })
+    .await;
+    c.send(&CancelSession {
+        session: SessionId(1),
+    })
+    .await;
+    wait_until("2 dropped", || {
+        h.backend.dropped.load(Ordering::SeqCst) == 2
+    })
+    .await;
     tokio::time::sleep(Duration::from_millis(50)).await;
-    assert_eq!(h.backend.dropped.load(Ordering::SeqCst), 2, "session 2 survives");
+    assert_eq!(
+        h.backend.dropped.load(Ordering::SeqCst),
+        2,
+        "session 2 survives"
+    );
     h.stop().await;
 }
 
@@ -430,7 +462,10 @@ async fn per_connection_in_flight_cap_and_duplicate_ids_are_rejected() {
     d.handshake().await;
     d.sentence(1, 1, "ok").await;
     assert!(matches!(d.recv().await, Some(Message::Response(_))));
-    assert_eq!(h.backend.started.load(Ordering::SeqCst), server::MAX_IN_FLIGHT + 1);
+    assert_eq!(
+        h.backend.started.load(Ordering::SeqCst),
+        server::MAX_IN_FLIGHT + 1
+    );
     h.stop().await;
 }
 
@@ -441,11 +476,17 @@ async fn eof_cancels_every_in_flight_request_of_that_connection() {
     c.handshake().await;
     c.sentence(1, 1, "hang").await;
     c.continuation(1, 2, "slow", "").await;
-    wait_until("2 started", || h.backend.started.load(Ordering::SeqCst) == 2).await;
+    wait_until("2 started", || {
+        h.backend.started.load(Ordering::SeqCst) == 2
+    })
+    .await;
     let mut other = h.client().await;
     other.handshake().await;
     other.sentence(5, 1, "hang").await;
-    wait_until("3 started", || h.backend.started.load(Ordering::SeqCst) == 3).await;
+    wait_until("3 started", || {
+        h.backend.started.load(Ordering::SeqCst) == 3
+    })
+    .await;
 
     drop(c); // EOF
     wait_until("conn's requests dropped", || {
@@ -453,7 +494,11 @@ async fn eof_cancels_every_in_flight_request_of_that_connection() {
     })
     .await;
     tokio::time::sleep(Duration::from_millis(50)).await;
-    assert_eq!(h.backend.dropped.load(Ordering::SeqCst), 2, "other connection untouched");
+    assert_eq!(
+        h.backend.dropped.load(Ordering::SeqCst),
+        2,
+        "other connection untouched"
+    );
     h.stop().await;
 }
 
@@ -472,10 +517,17 @@ async fn backend_failure_maps_to_error_frame_and_updates_advertised_health() {
         other => panic!("{other:?}"),
     }
     // Health probe + a fresh handshake both reflect the last failure…
-    c.send(&Health { code: CloudHealthCode::Ok, retry_after_ms: 0 }).await;
+    c.send(&Health {
+        code: CloudHealthCode::Ok,
+        retry_after_ms: 0,
+    })
+    .await;
     assert!(matches!(
         c.recv().await,
-        Some(Message::Health(Health { code: CloudHealthCode::AuthError, .. }))
+        Some(Message::Health(Health {
+            code: CloudHealthCode::AuthError,
+            ..
+        }))
     ));
     let mut d = h.client().await;
     assert_eq!(d.handshake().await.health, CloudHealthCode::AuthError);
@@ -494,7 +546,12 @@ async fn runtime_side_frames_after_handshake_are_a_protocol_violation() {
     c.handshake().await;
     c.sentence(1, 1, "hang").await;
     wait_until("started", || h.backend.started.load(Ordering::SeqCst) == 1).await;
-    c.send(&Response { session: SessionId(1), request_id: 1, candidates: vec![] }).await;
+    c.send(&Response {
+        session: SessionId(1),
+        request_id: 1,
+        candidates: vec![],
+    })
+    .await;
     c.expect_eof().await;
     wait_until("dropped", || h.backend.dropped.load(Ordering::SeqCst) == 1).await;
     h.stop().await;
@@ -502,7 +559,11 @@ async fn runtime_side_frames_after_handshake_are_a_protocol_violation() {
 
 #[tokio::test]
 async fn connection_limit_is_enforced_and_slots_are_released() {
-    let h = start(ServerOptions { max_connections: 2, ..opts() }).await;
+    let h = start(ServerOptions {
+        max_connections: 2,
+        ..opts()
+    })
+    .await;
     let mut a = h.client().await;
     a.handshake().await;
     let mut b = h.client().await;
@@ -560,9 +621,16 @@ async fn idle_exit_only_when_nothing_is_in_flight() {
     wait_until("started", || h.backend.started.load(Ordering::SeqCst) == 1).await;
     // Well past the idle window, but a request is in flight (and the conn is open).
     tokio::time::sleep(Duration::from_millis(700)).await;
-    assert!(!h.task.as_ref().unwrap().is_finished(), "must not exit while busy");
+    assert!(
+        !h.task.as_ref().unwrap().is_finished(),
+        "must not exit while busy"
+    );
 
-    c.send(&Cancel { session: SessionId(1), request_id: 1 }).await;
+    c.send(&Cancel {
+        session: SessionId(1),
+        request_id: 1,
+    })
+    .await;
     let reason = tokio::time::timeout(Duration::from_secs(3), h.task.unwrap())
         .await
         .expect("idle exit")

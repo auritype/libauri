@@ -74,7 +74,11 @@ fn abbrev_l1_inserts_before_leading_initial_chars() {
     assert!(sched.flip_page(1));
     assert!(sched.flip_page(1));
     let after = store.get();
-    let texts: Vec<&str> = after.active_candidates().iter().map(|e| e.text.as_str()).collect();
+    let texts: Vec<&str> = after
+        .active_candidates()
+        .iter()
+        .map(|e| e.text.as_str())
+        .collect();
     let l1 = texts.iter().position(|t| *t == "结束语").expect("L1");
     let ch = texts.iter().position(|t| *t == "结").expect("首声母单字");
     assert!(l1 < ch, "简拼整词应插在首声母单字之前: {texts:?}");

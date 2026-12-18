@@ -100,8 +100,6 @@ fn reference_attention(
     out
 }
 
-
-
 fn matrix(rows: usize, width: usize, quantized: bool, salt: usize) -> Matrix {
     Matrix {
         inner: if quantized {
@@ -317,7 +315,14 @@ fn attention_row_kernel_matches_per_dot_bits() {
                 let v = input(16, total);
                 assert_eq!(
                     bits(&model_instance.attention(&q, &k, &v, rows, offset)),
-                    bits(&reference_attention(&model_instance, &q, &k, &v, rows, offset)),
+                    bits(&reference_attention(
+                        &model_instance,
+                        &q,
+                        &k,
+                        &v,
+                        rows,
+                        offset
+                    )),
                     "quantized={quantized} rows={rows} offset={offset}"
                 );
             }

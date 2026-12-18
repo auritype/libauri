@@ -65,10 +65,7 @@ fn barrier_or_empty_preedit_is_complete() {
         post_frame_refining_mask(&plan, &policy, "ni", true, true),
         0
     );
-    assert_eq!(
-        post_frame_refining_mask(&plan, &policy, "", false, true),
-        0
-    );
+    assert_eq!(post_frame_refining_mask(&plan, &policy, "", false, true), 0);
 }
 
 #[test]

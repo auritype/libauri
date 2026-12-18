@@ -82,22 +82,9 @@ pub struct SymbolCatalog {
 
 fn validate_category(category: u16) -> Result<(), SymbolError> {
     match category {
-        CAT_EMOJI
-        | CAT_KAOMOJI
-        | CAT_MATH
-        | CAT_GREEK
-        | CAT_SUPERSUB
-        | CAT_OTHER
-        | CAT_ARROW
-        | CAT_BOX
-        | CAT_ORDINAL
-        | CAT_IPA
-        | CAT_BRAILLE
-        | CAT_FULLWIDTH
-        | CAT_HALFWIDTH
-        | CAT_UNIT
-        | CAT_PINYIN
-        | CAT_SCRIPT => Ok(()),
+        CAT_EMOJI | CAT_KAOMOJI | CAT_MATH | CAT_GREEK | CAT_SUPERSUB | CAT_OTHER | CAT_ARROW
+        | CAT_BOX | CAT_ORDINAL | CAT_IPA | CAT_BRAILLE | CAT_FULLWIDTH | CAT_HALFWIDTH
+        | CAT_UNIT | CAT_PINYIN | CAT_SCRIPT => Ok(()),
         _ => Err(SymbolError::new(format!("invalid category {category}"))),
     }
 }

@@ -79,8 +79,8 @@ use crate::protocol::slab::{SessionCandidateSlab, SlabBounds, SlabRef};
 use crate::protocol::speculative::{verify_draft, DraftVerification};
 use crate::protocol::speculative_kv::{prefix_hash, SpeculativeKV};
 use crate::protocol::stage::{
-    CapabilityService, CapabilityStage, CloudJob, CloudPayload, ContinuationPost, ContinuationTerminal,
-    DecodeRequest, DecodeService, EnhancementJob, InputService, MergerConfig,
+    CapabilityService, CapabilityStage, CloudJob, CloudPayload, ContinuationPost,
+    ContinuationTerminal, DecodeRequest, DecodeService, EnhancementJob, InputService, MergerConfig,
     PhoneticOps, PresentSink, FROZEN_SLOT_COUNT, NEURAL_POOL_TOP_N,
 };
 use crate::protocol::stamp::{
@@ -105,8 +105,9 @@ use crate::runtime::learning::{
 use crate::runtime::policy::PolicyEngine;
 use crate::runtime::projection::{base_projection_apply, should_run_base_pipeline, BaseProjection};
 use crate::runtime::reducer::{
-    current_remaining_span, reduce_cancel, reduce_caps_flush, reduce_focus_out, reduce_key_with_rules,
-    reduce_select, reduce_split_syllable, reduce_toggle_mode, us_qwerty_shift_char,
+    current_remaining_span, reduce_cancel, reduce_caps_flush, reduce_focus_out,
+    reduce_key_with_rules, reduce_select, reduce_split_syllable, reduce_toggle_mode,
+    us_qwerty_shift_char,
 };
 use crate::runtime::transaction::{
     fact_transition, fact_transition_with_editing_and_rules, fact_transition_with_rules,
@@ -520,8 +521,9 @@ pub struct Scheduler {
     /// Worker → Session Actor neural mailbox (INV-08/09).
     pub(super) async_admissions: Arc<crate::runtime::admission::AsyncAdmissionMailbox>,
     /// Cloud mux → Session Actor cloud-sentence mailbox (ADR-0019; separate from neural).
-    pub(super) cloud_sentences:
-        Arc<crate::runtime::admission::AsyncMailbox<crate::runtime::admission::QueuedCloudSentence>>,
+    pub(super) cloud_sentences: Arc<
+        crate::runtime::admission::AsyncMailbox<crate::runtime::admission::QueuedCloudSentence>,
+    >,
     /// Worker → Session Actor Ghost mailbox (Render-only, not CoreState).
     pub(super) ghost_mailbox:
         Arc<crate::runtime::admission::AsyncMailbox<crate::protocol::stage::GhostDelivery>>,
@@ -2406,8 +2408,7 @@ impl Scheduler {
 
 impl Scheduler {
     fn table_profile(&self) -> Option<TableProfile> {
-        self.is_table()
-            .then(|| *self.table_profile.read().unwrap())
+        self.is_table().then(|| *self.table_profile.read().unwrap())
     }
 
     fn table_wildcard_active(&self, state: &CompositionState) -> bool {
@@ -2478,11 +2479,7 @@ impl Scheduler {
 
     fn try_table_select_key(&self, k: &ProtocolKey) -> Option<bool> {
         let profile = self.table_profile()?;
-        if k.is_key_release
-            || k.modifiers.ctrl
-            || k.modifiers.alt
-            || k.modifiers.super_key
-        {
+        if k.is_key_release || k.modifiers.ctrl || k.modifiers.alt || k.modifiers.super_key {
             return None;
         }
         let target_slot = if k.key_char == profile.select_keys[0] {

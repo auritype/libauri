@@ -257,9 +257,8 @@ mod tests {
         let history_dir = root.path().join("input_history");
         let habit_dir = root.path().join("segment_habit");
         let socket = root.path().join("run").join("personalization.sock");
-        let registry = Arc::new(
-            Registry::with_default(ProfilePaths::new(&history_dir, &habit_dir)).unwrap(),
-        );
+        let registry =
+            Arc::new(Registry::with_default(ProfilePaths::new(&history_dir, &habit_dir)).unwrap());
         let server = Server::bind(&socket, registry).unwrap();
         let shutdown = server.shutdown_flag();
         let join = std::thread::spawn(move || {
@@ -269,10 +268,14 @@ mod tests {
         let history_arg = history_dir.to_str().unwrap();
         let habit_arg = habit_dir.to_str().unwrap();
         let socket_arg = socket.to_str().unwrap();
-        let first = personalization_for_socket(Some(habit_arg), Some(history_arg), Some(socket_arg));
+        let first =
+            personalization_for_socket(Some(habit_arg), Some(history_arg), Some(socket_arg));
         let second =
             personalization_for_socket(Some(habit_arg), Some(history_arg), Some(socket_arg));
-        assert!(Arc::ptr_eq(&first, &second), "same Profile+socket must share service");
+        assert!(
+            Arc::ptr_eq(&first, &second),
+            "same Profile+socket must share service"
+        );
 
         first
             .history()

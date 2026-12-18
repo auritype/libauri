@@ -101,7 +101,10 @@ fn main() {
             case.label, case.context, case.ahead, case.behind, case.expect_swap
         );
         if !knows {
-            eprintln!("WARN: {} has out-of-vocab chars; skip for deadband", case.label);
+            eprintln!(
+                "WARN: {} has out-of-vocab chars; skip for deadband",
+                case.label
+            );
             continue;
         }
         if case.expect_swap {
@@ -126,10 +129,7 @@ fn main() {
         .iter()
         .map(|(_, d)| *d)
         .fold(f32::INFINITY, f32::min);
-    let max_noise = noise_abs
-        .iter()
-        .map(|(_, d)| *d)
-        .fold(0.0_f32, f32::max);
+    let max_noise = noise_abs.iter().map(|(_, d)| *d).fold(0.0_f32, f32::max);
     // Midpoint between largest unwanted promotion and smallest clear swap.
     let suggested = if max_noise > 0.0 && max_noise < min_swap {
         (max_noise + min_swap) * 0.5
@@ -152,17 +152,12 @@ fn main() {
 fn parse_model() -> PathBuf {
     let mut model = std::env::var("AURI_4M_MODEL")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| {
-            PathBuf::from("/usr/share/auritype/models/auri-rerank-4m.safetensors")
-        });
+        .unwrap_or_else(|_| PathBuf::from("/usr/share/auritype/models/auri-rerank-4m.safetensors"));
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
             "--model" => {
-                model = it
-                    .next()
-                    .expect("--model needs a path")
-                    .into();
+                model = it.next().expect("--model needs a path").into();
             }
             other => panic!("unknown argument {other}"),
         }

@@ -187,11 +187,20 @@ pub fn verify_manifest(root: &Path, m: &ReleaseManifest) -> Result<(), ReleaseEr
             return Err(ReleaseError::Sha256 { path });
         }
         let checks: [(&'static str, bool); 6] = [
-            ("segment_uuid", hex(&header.segment_uuid) == seg.segment_uuid),
+            (
+                "segment_uuid",
+                hex(&header.segment_uuid) == seg.segment_uuid,
+            ),
             ("codec_uuid", hex(&header.codec_uuid) == seg.codec_uuid),
             ("codec_schema", header.codec_schema == seg.codec_schema),
-            ("normalization_id", header.normalization_id == seg.normalization_id),
-            ("order_policy_id", header.order_policy_id == seg.order_policy_id),
+            (
+                "normalization_id",
+                header.normalization_id == seg.normalization_id,
+            ),
+            (
+                "order_policy_id",
+                header.order_policy_id == seg.order_policy_id,
+            ),
             ("record_count", header.record_count == seg.record_count),
         ];
         if let Some((field, _)) = checks.iter().find(|(_, ok)| !ok) {
@@ -407,7 +416,10 @@ mod tests {
         assert!(manifest_path(&root).is_file());
 
         let m2 = publish(&root, &b, 1, BTreeMap::new()).unwrap();
-        assert_eq!(verify_release(&root).unwrap().segments[0].segment_uuid, hex(&[0xB2; 16]));
+        assert_eq!(
+            verify_release(&root).unwrap().segments[0].segment_uuid,
+            hex(&[0xB2; 16])
+        );
         assert_eq!(m2.generation, 1);
         assert!(root.join("segments/base-1.alx").is_file());
     }

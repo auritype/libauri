@@ -1,12 +1,12 @@
 use std::fs;
 use std::path::PathBuf;
 
+use anyhow::{bail, Context, Result};
 use auri_symbol_format::{
     encode_catalog, SymbolSourceEntry, CAT_ARROW, CAT_BOX, CAT_BRAILLE, CAT_EMOJI, CAT_FULLWIDTH,
     CAT_GREEK, CAT_HALFWIDTH, CAT_IPA, CAT_KAOMOJI, CAT_MATH, CAT_ORDINAL, CAT_OTHER, CAT_PINYIN,
     CAT_SCRIPT, CAT_SUPERSUB, CAT_UNIT,
 };
-use anyhow::{bail, Context, Result};
 use clap::Parser;
 use serde::Deserialize;
 

@@ -397,7 +397,11 @@ fn space_on_abbrev_initial_char_keeps_the_tail_composing() {
         ["发大水".to_string()]
     );
     assert_eq!(store2.get().preedit_str(), "f");
-    assert_eq!(store2.get().caret.offset, 1, "残部 f 的光标须在末尾以便继续编辑");
+    assert_eq!(
+        store2.get().caret.offset,
+        1,
+        "残部 f 的光标须在末尾以便继续编辑"
+    );
 }
 
 /// 焦点在只盖住前缀的词上时，空格与数字键同幅行内冻结；最终空格一次上屏整段。
@@ -847,10 +851,7 @@ fn digit_and_click_commit_clause_share_lifecycle() {
         Some(click_revision),
         "click clause 后 snapshot 须对齐 revision"
     );
-    assert_eq!(
-        click_exec, 0,
-        "短残部 + prefer_local 不得武装端侧异步"
-    );
+    assert_eq!(click_exec, 0, "短残部 + prefer_local 不得武装端侧异步");
     assert_eq!(
         digit_exec, click_exec,
         "数字键与 click 的后帧增强装配须同幅"
@@ -1283,8 +1284,8 @@ fn experiment_ctrl_right_prefers_selected_text_context() {
     assert!(consumed, "有选区时应消费 Ctrl+Right");
     assert!(sched.continuation_pending(), "应武装续写 hold");
     let rx = rec._ai_rx.lock().unwrap().take().expect("ai_rx");
-    let req = as_continuation(rx.try_recv().expect("continuation job"))
-        .expect("continuation payload");
+    let req =
+        as_continuation(rx.try_recv().expect("continuation job")).expect("continuation payload");
     assert_eq!(req.left, "主要研究输入法续写");
 }
 
@@ -1311,8 +1312,8 @@ fn idle_tab_cuts_preceding_text_at_sentence_boundary() {
 
     assert!(sched.process_protocol_key(mk_key('\t', 0xFF09)));
     let rx = rec._ai_rx.lock().unwrap().take().expect("ai_rx");
-    let req = as_continuation(rx.try_recv().expect("continuation job"))
-        .expect("continuation payload");
+    let req =
+        as_continuation(rx.try_recv().expect("continuation job")).expect("continuation payload");
     assert_eq!(req.left, "乙".repeat(80));
 }
 

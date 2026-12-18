@@ -175,7 +175,14 @@ pub fn admit(
     event: &AsyncResultEvent,
     policy: &EffectivePolicySnapshot,
 ) -> AdmissionApplyResult {
-    admit_with_options(state, event, policy, false, true, crate::foundation::fuzzy::DEFAULT_FUZZY_PAIRS)
+    admit_with_options(
+        state,
+        event,
+        policy,
+        false,
+        true,
+        crate::foundation::fuzzy::DEFAULT_FUZZY_PAIRS,
+    )
 }
 
 /// `experimental_unfiltered`：只用于真实测试；放开 Speculative/overlay 的
@@ -808,7 +815,7 @@ mod tests {
             "书".to_string(),
             "你\u{0007}好".to_string(),
             "好".repeat(CLOUD_SENTENCE_MAX_CHARS + 1),
-            "你".to_string(), // too short + syl cover miss
+            "你".to_string(),       // too short + syl cover miss
             "你好世界".to_string(), // 4 Han ≠ 3 typed syllables
         ] {
             let r = admit(&state, &cloud_l0(vec![(bad.as_str(), 0.9)]), &open_policy());
@@ -819,7 +826,9 @@ mod tests {
         let mut dup = composing();
         dup.candidate
             .set_candidates(std::sync::Arc::from(vec![CandidateEntry::new(
-                "你好吗", 1, 0,
+                "你好吗",
+                1,
+                0,
             )]));
         let r = admit(&dup, &cloud_l0(vec![("你好吗", 0.9)]), &open_policy());
         assert_eq!(r.internal, InternalEventOutcome::Ignored);

@@ -97,7 +97,9 @@ impl CloudTransport for PathUdsTransport {
                 Err(e) => {
                     self.dead = true;
                     return Err(match e.kind() {
-                        ErrorKind::BrokenPipe | ErrorKind::ConnectionReset => TransportError::Closed,
+                        ErrorKind::BrokenPipe | ErrorKind::ConnectionReset => {
+                            TransportError::Closed
+                        }
                         _ => TransportError::Io(e.to_string()),
                     });
                 }

@@ -8,6 +8,6 @@ mod store;
 
 pub use service::InputHistoryServiceAdapter;
 pub use store::{
-    normalize_key, InputHistoryStore, RecentUsage, DEFAULT_CAPACITY,
-    DEFAULT_RECENT_USAGE_TAU_MS, STORE_FILENAME,
+    normalize_key, InputHistoryStore, RecentUsage, DEFAULT_CAPACITY, DEFAULT_RECENT_USAGE_TAU_MS,
+    STORE_FILENAME,
 };

@@ -91,7 +91,9 @@ pub fn read_secret(mut input: impl Read) -> Result<Zeroizing<String>, CmdError> 
 
 pub async fn store(provider: &str, secret_input: impl Read) -> Result<(), CmdError> {
     let secret = read_secret(secret_input)?;
-    SecretServiceCredentialStore.store(provider, &secret).await?;
+    SecretServiceCredentialStore
+        .store(provider, &secret)
+        .await?;
     Ok(())
 }
 
@@ -227,10 +229,15 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     use std::io::Write;
     use std::os::unix::fs::OpenOptionsExt;
     let mode = std::fs::metadata(path)?.permissions();
-    let dir = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let dir = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
     let tmp = dir.join(format!(
         ".{}.auri-migrate-{}",
-        path.file_name().and_then(|n| n.to_str()).unwrap_or("config"),
+        path.file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("config"),
         std::process::id()
     ));
     let result = (|| {
@@ -276,10 +283,17 @@ mod tests {
     #[test]
     fn bad_secrets_are_invalid() {
         for bad in [&b""[..], b"\n", b"a\0b", b"\xff\xfe"] {
-            assert_eq!(read_secret(bad).unwrap_err().exit_code(), EXIT_INVALID, "{bad:?}");
+            assert_eq!(
+                read_secret(bad).unwrap_err().exit_code(),
+                EXIT_INVALID,
+                "{bad:?}"
+            );
         }
         let long = vec![b'x'; MAX_SECRET_BYTES + 1];
-        assert_eq!(read_secret(&long[..]).unwrap_err().exit_code(), EXIT_INVALID);
+        assert_eq!(
+            read_secret(&long[..]).unwrap_err().exit_code(),
+            EXIT_INVALID
+        );
         let max = vec![b'x'; MAX_SECRET_BYTES];
         assert!(read_secret(&max[..]).is_ok());
     }
@@ -301,9 +315,13 @@ mod tests {
 
     #[test]
     fn provider_defaults_and_absent_key_is_nothing_to_migrate() {
-        let l = extract_legacy_key("[llm]\napi_key = \"k\"\n").unwrap().unwrap();
+        let l = extract_legacy_key("[llm]\napi_key = \"k\"\n")
+            .unwrap()
+            .unwrap();
         assert_eq!(l.provider, DEFAULT_PROVIDER);
-        assert!(extract_legacy_key("[llm]\nenabled = true\n").unwrap().is_none());
+        assert!(extract_legacy_key("[llm]\nenabled = true\n")
+            .unwrap()
+            .is_none());
         assert!(extract_legacy_key("[ui]\nx = 1\n").unwrap().is_none());
         assert!(extract_legacy_key("").unwrap().is_none());
     }
@@ -335,7 +353,10 @@ mod tests {
         write_atomic(&p, l.stripped.as_bytes()).unwrap();
         let after = std::fs::read_to_string(&p).unwrap();
         assert!(!after.contains("sk-legacy"));
-        assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o640);
+        assert_eq!(
+            std::fs::metadata(&p).unwrap().permissions().mode() & 0o777,
+            0o640
+        );
         let names: Vec<_> = std::fs::read_dir(dir.path())
             .unwrap()
             .map(|e| e.unwrap().file_name())
@@ -345,20 +366,31 @@ mod tests {
 
     #[test]
     fn missing_file_is_nothing_to_migrate() {
-        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         let dir = tempfile::tempdir().unwrap();
-        let r = rt.block_on(migrate_legacy(&dir.path().join("absent.toml"))).unwrap();
+        let r = rt
+            .block_on(migrate_legacy(&dir.path().join("absent.toml")))
+            .unwrap();
         assert_eq!(r, Migration::NothingToMigrate);
     }
 
     #[test]
     fn file_without_legacy_key_is_untouched() {
-        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().join("config.toml");
         std::fs::write(&p, "[llm]\nenabled = true\n").unwrap();
         let r = rt.block_on(migrate_legacy(&p)).unwrap();
         assert_eq!(r, Migration::NothingToMigrate);
-        assert_eq!(std::fs::read_to_string(&p).unwrap(), "[llm]\nenabled = true\n");
+        assert_eq!(
+            std::fs::read_to_string(&p).unwrap(),
+            "[llm]\nenabled = true\n"
+        );
     }
 }

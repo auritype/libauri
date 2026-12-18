@@ -45,14 +45,19 @@ fn main() {
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--socket" => {
-                socket = Some(PathBuf::from(args.next().unwrap_or_else(|| usage("--socket"))));
+                socket = Some(PathBuf::from(
+                    args.next().unwrap_or_else(|| usage("--socket")),
+                ));
             }
             "--history-dir" => {
-                history_dir =
-                    Some(PathBuf::from(args.next().unwrap_or_else(|| usage("--history-dir"))));
+                history_dir = Some(PathBuf::from(
+                    args.next().unwrap_or_else(|| usage("--history-dir")),
+                ));
             }
             "--habit-dir" => {
-                habit_dir = Some(PathBuf::from(args.next().unwrap_or_else(|| usage("--habit-dir"))));
+                habit_dir = Some(PathBuf::from(
+                    args.next().unwrap_or_else(|| usage("--habit-dir")),
+                ));
             }
             "-h" | "--help" => {
                 println!(
@@ -67,13 +72,15 @@ fn main() {
 
     let socket = socket.unwrap_or_else(default_socket);
     let registry = match (history_dir, habit_dir) {
-        (Some(history), Some(habit)) => match Registry::with_default(ProfilePaths::new(history, habit)) {
-            Ok(registry) => registry,
-            Err(err) => {
-                eprintln!("auritype-personalizationd: open default profile failed: {err}");
-                std::process::exit(1);
+        (Some(history), Some(habit)) => {
+            match Registry::with_default(ProfilePaths::new(history, habit)) {
+                Ok(registry) => registry,
+                Err(err) => {
+                    eprintln!("auritype-personalizationd: open default profile failed: {err}");
+                    std::process::exit(1);
+                }
             }
-        },
+        }
         // 无默认 Profile：由连接 Hello 指定路径，服务同一 UID 的多组 Profile。
         (None, None) => Registry::new(),
         _ => usage("--history-dir and --habit-dir must be provided together"),
@@ -106,7 +113,12 @@ fn main() {
 fn default_socket() -> PathBuf {
     let runtime = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(format!("/tmp/auritype-{}", auri_personalizationd::current_uid())));
+        .unwrap_or_else(|| {
+            PathBuf::from(format!(
+                "/tmp/auritype-{}",
+                auri_personalizationd::current_uid()
+            ))
+        });
     runtime.join("auritype").join("personalization.sock")
 }
 

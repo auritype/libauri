@@ -231,8 +231,7 @@ mod tests {
         let asset = std::env::var("AURI_CHANNEL_COST")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|_| {
-                Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .join("tests/fixtures/channel-cost-v1.txt")
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/channel-cost-v1.txt")
             });
         let costs = PhoneticCostMatrix::load(asset.to_str().unwrap()).expect("load asset");
         let report = evaluate_holdout(&cases, costs);

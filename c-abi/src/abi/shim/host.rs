@@ -128,6 +128,10 @@ impl HostCommand {
         self.in_flight.clear();
     }
 
+    // Internal FFI shim: `frame` originates from validated session state and is
+    // only forwarded to the host callback; the unsafe contract lives at the
+    // extern "C" entry points that construct these bridges.
+    #[allow(clippy::not_unsafe_ptr_arg_deref)]
     pub fn invoke_frame_ready(
         &self,
         sid: auri_session_id_t,
@@ -280,6 +284,8 @@ impl HostCommand {
     }
 
     /// 显示/隐藏候选窗：presentation-only fire-and-forget，无 serial、无 Outcome。
+    // Internal FFI shim: see invoke_frame_ready for the pointer contract.
+    #[allow(clippy::not_unsafe_ptr_arg_deref)]
     pub fn set_candidate_window(
         &mut self,
         sid: auri_session_id_t,

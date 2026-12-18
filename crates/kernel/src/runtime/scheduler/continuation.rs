@@ -176,13 +176,13 @@ impl Scheduler {
         {
             let mut last = self.last_published_suggestions.lock().unwrap();
             if *last != texts {
-                let prev_filled = last.iter().any(|t| t.as_ref().is_some_and(|s| !s.is_empty()));
+                let prev_filled = last
+                    .iter()
+                    .any(|t| t.as_ref().is_some_and(|s| !s.is_empty()));
                 if prev_filled {
                     let mut lock = self.row3_digit_lock.lock().unwrap();
                     let now = now_ms();
-                    let keep_existing = lock
-                        .as_ref()
-                        .is_some_and(|l| l.until_ms > now);
+                    let keep_existing = lock.as_ref().is_some_and(|l| l.until_ms > now);
                     if !keep_existing {
                         *lock = Some(super::Row3DigitLock {
                             texts: last.clone(),

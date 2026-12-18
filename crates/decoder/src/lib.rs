@@ -20,20 +20,22 @@ pub mod constrained_traversal;
 pub use channel::{ChannelLogLik, PhoneticCostMatrix};
 pub mod base_scorer_shadow;
 pub mod decode_service;
-pub mod table_service;
 pub mod delta;
 pub mod lattice;
 pub mod ngram;
+pub mod table_service;
 pub mod types;
 pub mod user_dict_runtime;
 pub mod user_size_penalty;
 
-pub use user_size_penalty::{adjust_language as adjust_user_language, penalty_log as user_size_penalty_log};
+pub use user_size_penalty::{
+    adjust_language as adjust_user_language, penalty_log as user_size_penalty_log,
+};
 
 // 兼容 re-export（消费方自 auri_engine 迁移至此）
 pub use base_scorer_shadow::{score_words, ShadowAlternativeScore, ShadowPathScore};
 pub use decode_service::DecodeEngine;
-pub use table_service::TableDecodeService;
 pub use lattice::ViterbiDecoder;
 pub use ngram::BigramModel;
+pub use table_service::TableDecodeService;
 pub use types::DictEntry;

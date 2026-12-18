@@ -137,7 +137,9 @@ pub(crate) fn reduce_key_with_rules(
                     _ => false,
                 };
                 if insert
-                    && profile.wildcard.is_some_and(|w| w.eq_ignore_ascii_case(&'z'))
+                    && profile
+                        .wildcard
+                        .is_some_and(|w| w.eq_ignore_ascii_case(&'z'))
                     && state.preedit.len() < profile.max_len
                 {
                     let mut out = reduce_insert_text(&state, "z");
@@ -1688,7 +1690,6 @@ pub fn reduce_insert_text(state: &CompositionState, text: &str) -> ReduceOutput 
     new_state.epoch = state.epoch + 1;
     ReduceOutput::state_only(new_state)
 }
-
 
 /// InsertText under explicit rules. Table sessions filter to code letters and
 /// cap to `max_len`; they never take the pinyin raw-insert shortcut.

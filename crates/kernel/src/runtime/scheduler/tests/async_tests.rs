@@ -641,13 +641,7 @@ fn neural_divergent_top_speculative_digit6_adopts_space_keeps_stable() {
     let (sched, store, rec) = mk_scheduler();
     seed_composition(&store, "ni", "你", 2);
 
-    apply_cloud_role(
-        &sched,
-        &store,
-        Some(("泥", 0.9)),
-        vec![("尼", 0.8)],
-        None,
-    );
+    apply_cloud_role(&sched, &store, Some(("泥", 0.9)), vec![("尼", 0.8)], None);
     let st = store.get();
     assert_eq!(st.candidates()[0].text, "你", "StableSlot 不变");
     assert_eq!(st.speculative_slot().as_ref().unwrap().text, "泥");
@@ -701,13 +695,7 @@ fn digit6_adopts_rerank_when_continuation_fills_next_slot() {
         acceptance_mode: AcceptanceMode::Phrase,
         expiry_nanos: u64::MAX,
     });
-    apply_cloud_role(
-        &sched,
-        &store,
-        Some(("泥", 0.9)),
-        vec![("尼", 0.8)],
-        None,
-    );
+    apply_cloud_role(&sched, &store, Some(("泥", 0.9)), vec![("尼", 0.8)], None);
     sched.ghost_mailbox.push(GhostDelivery::Text {
         text: "续写".into(),
         confidence: 0.9,
@@ -806,13 +794,7 @@ fn neural_speculative_emphasized_on_g7_quiescent() {
     let (sched, store, _rec) = mk_scheduler();
     seed_composition(&store, "ni", "你", 2);
     // last_key_ms=0 → gap=MAX → G7
-    apply_cloud_role(
-        &sched,
-        &store,
-        Some(("泥", 0.9)),
-        vec![("尼", 0.8)],
-        None,
-    );
+    apply_cloud_role(&sched, &store, Some(("泥", 0.9)), vec![("尼", 0.8)], None);
     let st = store.get();
     assert_eq!(
         st.candidates()[0].text,
@@ -831,13 +813,7 @@ fn neural_speculative_emphasized_on_g9_when_not_quiescent() {
     let now = now_ms();
     *sched.last_key_ms.lock().unwrap() = now.saturating_sub(60); // gap≈60 <100，非 G7；≥50 非 active_tail
     *sched.last_local_margin.lock().unwrap() = (0.2, 0.5); // 本地歧义 + 中等 top1
-    apply_cloud_role(
-        &sched,
-        &store,
-        Some(("泥", 0.9)),
-        vec![("尼", 0.8)],
-        None,
-    );
+    apply_cloud_role(&sched, &store, Some(("泥", 0.9)), vec![("尼", 0.8)], None);
     let st = store.get();
     assert_eq!(st.candidates()[0].text, "你");
     assert!(
@@ -884,13 +860,7 @@ fn neural_speculative_not_emphasized_when_busy_and_local_anchored() {
     let now = now_ms();
     *sched.last_key_ms.lock().unwrap() = now.saturating_sub(30); // 非 G7；active_tail
     *sched.last_local_margin.lock().unwrap() = (0.8, 0.95); // 本地已锚定
-    apply_cloud_role(
-        &sched,
-        &store,
-        Some(("泥", 0.9)),
-        vec![("尼", 0.8)],
-        None,
-    );
+    apply_cloud_role(&sched, &store, Some(("泥", 0.9)), vec![("尼", 0.8)], None);
     let st = store.get();
     assert!(st.speculative_slot().is_some());
     assert!(
@@ -1435,7 +1405,13 @@ fn expired_cloud_role_clears_overlay() {
     let (sched, store, _rec) = mk_scheduler();
     enable_cloud(&sched);
     seed_composition(&store, "ni", "你", 2);
-    apply_cloud_role(&sched, &store, Some(("尼", 0.9)), vec![("泥", 0.4)], Some(1));
+    apply_cloud_role(
+        &sched,
+        &store,
+        Some(("尼", 0.9)),
+        vec![("泥", 0.4)],
+        Some(1),
+    );
     assert_eq!(
         store
             .get()
@@ -1740,8 +1716,8 @@ fn idle_tab_arms_continuation_with_max_surrounding_window_then_tab_commits() {
     );
 
     let rx = rec._ai_rx.lock().unwrap().take().expect("ai_rx");
-    let req = as_continuation(rx.try_recv().expect("continuation job"))
-        .expect("continuation payload");
+    let req =
+        as_continuation(rx.try_recv().expect("continuation job")).expect("continuation payload");
     assert_eq!(req.left, "掉本报告主要研究");
     assert_eq!(
         req.right, "光标之后不应计入",
@@ -2016,7 +1992,8 @@ fn requesting_survives_enhancement_cancel_and_post_frame() {
         job => {
             assert!(matches!(job.payload, CloudPayload::CancelInFlight));
             assert!(job.cancel_flag.load(Ordering::Relaxed));
-        }    }
+        }
+    }
 }
 
 /// 回归：Requesting 时再按 Tab 应吞键保活，不得 Invalidate。
@@ -2615,7 +2592,12 @@ fn cloud_sentence_arms_for_long_input_as_cloud_job_only() {
     let rx = rec._ai_rx.lock().unwrap().take().expect("ai_rx");
     while rx.try_recv().is_ok() {}
 
-    sched.arm_post_frame_enhancement(&plan, vec![("你好我是".into(), 1.0)], "nihaowoshi", &store.get());
+    sched.arm_post_frame_enhancement(
+        &plan,
+        vec![("你好我是".into(), 1.0)],
+        "nihaowoshi",
+        &store.get(),
+    );
     {
         let pending = sched.pending_enhancement.lock().unwrap();
         let pending = pending.as_ref().expect("长整句应武装云语句");
@@ -2638,7 +2620,8 @@ fn cloud_sentence_arms_for_long_input_as_cloud_job_only() {
                 job.payload,
                 CloudPayload::SentenceRecommend { stamp: Some(_), .. }
             ));
-        }    }
+        }
+    }
     assert!(rx.try_recv().is_err(), "仅一条云任务，无端侧任务");
 }
 
@@ -2667,7 +2650,12 @@ fn prefer_local_does_not_arm_on_device_cloud_still_arms() {
     let plan = sched.inference_plan();
     let rx = rec._ai_rx.lock().unwrap().take().expect("ai_rx");
     while rx.try_recv().is_ok() {}
-    sched.arm_post_frame_enhancement(&plan, vec![("你好我是".into(), 1.0)], "nihaowoshi", &store.get());
+    sched.arm_post_frame_enhancement(
+        &plan,
+        vec![("你好我是".into(), 1.0)],
+        "nihaowoshi",
+        &store.get(),
+    );
     sched.issue_post_frame_enhancement();
     let mut cloud = 0;
     while let Ok(_job) = rx.try_recv() {

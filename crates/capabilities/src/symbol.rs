@@ -83,7 +83,9 @@ fn load_recent(path: &Path) -> Option<Vec<String>> {
         if pos + len > bytes.len() || len == 0 || len > MAX_SURFACE_BYTES {
             return None;
         }
-        let s = std::str::from_utf8(&bytes[pos..pos + len]).ok()?.to_string();
+        let s = std::str::from_utf8(&bytes[pos..pos + len])
+            .ok()?
+            .to_string();
         pos += len;
         items.push(s);
     }
@@ -181,10 +183,7 @@ mod tests {
 
     #[test]
     fn mru_reorder_and_cap() {
-        let dir = std::env::temp_dir().join(format!(
-            "auri-symbol-recent-{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("auri-symbol-recent-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("symbol-recent.bin");

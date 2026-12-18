@@ -43,12 +43,12 @@ use auri_cloud_proto::{
     Cancel, CancelSession, CloudHealthCode, CloudTransport, Continuation, Hello, Message,
     SentenceRecommend, TransportError, Wire, MIN_COMPATIBLE, PROTOCOL_VERSION,
 };
-use kernel::runtime::continuation_terminal::continuation_terminal_for;
 use kernel::protocol::epoch::{ContinuationRequestId, SessionId};
 use kernel::protocol::stage::{
     CloudJob, CloudPayload, CloudSentenceAdmit, ContinuationPost, ContinuationTerminal,
 };
 use kernel::protocol::stamp::ResultStamp;
+use kernel::runtime::continuation_terminal::continuation_terminal_for;
 use tracing::{debug, warn};
 use zeroize::Zeroizing;
 
@@ -74,7 +74,8 @@ static HEALTH: AtomicU8 = AtomicU8::new(CloudHealthCode::HelperMissing as u8);
 
 /// Last known cloud-plane health. `HelperMissing` until a handshake succeeds.
 pub fn cloud_health() -> CloudHealthCode {
-    CloudHealthCode::from_u8(HEALTH.load(Ordering::Relaxed)).unwrap_or(CloudHealthCode::HelperMissing)
+    CloudHealthCode::from_u8(HEALTH.load(Ordering::Relaxed))
+        .unwrap_or(CloudHealthCode::HelperMissing)
 }
 
 fn set_health(code: CloudHealthCode) {
@@ -180,8 +181,8 @@ impl MuxCore {
                 Ok(())
             }
             Err(code) => {
-                let fixed = (code == CloudHealthCode::VersionMismatch)
-                    .then_some(VERSION_MISMATCH_BACKOFF);
+                let fixed =
+                    (code == CloudHealthCode::VersionMismatch).then_some(VERSION_MISMATCH_BACKOFF);
                 Err(self.connect_failed(code, now, fixed))
             }
         }
@@ -228,7 +229,9 @@ impl MuxCore {
         let Some(t) = self.transport.as_mut() else {
             return false;
         };
-        let Ok(frame) = msg.encode() else { return false };
+        let Ok(frame) = msg.encode() else {
+            return false;
+        };
         match t.send_frame(&frame) {
             Ok(()) => true,
             Err(TransportError::Full) => false,
@@ -271,7 +274,11 @@ impl MuxCore {
                     task_context,
                 };
                 if cancel_flag.load(Ordering::Relaxed) {
-                    self.resolve_cont(session_id, &request, ContinuationTerminal::Cancelled { request_id });
+                    self.resolve_cont(
+                        session_id,
+                        &request,
+                        ContinuationTerminal::Cancelled { request_id },
+                    );
                     return;
                 }
                 let debounce = Duration::from_millis(continuation_config.idle_trigger_ms);
@@ -350,16 +357,29 @@ impl MuxCore {
     ) {
         let request_id = job.request_id;
         if cancel.load(Ordering::Relaxed) {
-            return self.resolve_cont(session, &job, ContinuationTerminal::Cancelled { request_id });
+            return self.resolve_cont(
+                session,
+                &job,
+                ContinuationTerminal::Cancelled { request_id },
+            );
         }
         if !(self.live)(session) {
             return;
         }
         if self.ensure_connected(now).is_err() {
-            debug!("cloud continuation: helper unavailable, request_id={}", request_id.0);
+            debug!(
+                "cloud continuation: helper unavailable, request_id={}",
+                request_id.0
+            );
             return self.resolve_cont(session, &job, ContinuationTerminal::Failed { request_id });
         }
-        let ContJob { post, request_id, left, right, task_context } = job;
+        let ContJob {
+            post,
+            request_id,
+            left,
+            right,
+            task_context,
+        } = job;
         let msg = Message::Continuation(Continuation {
             session,
             request_id: ticket,
@@ -446,7 +466,11 @@ impl MuxCore {
         self.delayed = keep;
         for d in gone {
             let request_id = d.request.request_id;
-            self.resolve_cont(d.session, &d.request, ContinuationTerminal::Cancelled { request_id });
+            self.resolve_cont(
+                d.session,
+                &d.request,
+                ContinuationTerminal::Cancelled { request_id },
+            );
         }
     }
 
@@ -560,7 +584,12 @@ impl MuxCore {
                             post(c.text.clone(), c.score_milli as f32 / 1000.0, epoch, stamp);
                         }
                     }
-                    PendingKind::Continuation { post, request_id, left, right } => {
+                    PendingKind::Continuation {
+                        post,
+                        request_id,
+                        left,
+                        right,
+                    } => {
                         // Helper contract: first candidate = raw delta text; none = empty.
                         let raw = r
                             .candidates
@@ -568,7 +597,9 @@ impl MuxCore {
                             .max_by_key(|c| c.score_milli)
                             .map(|c| c.text.clone())
                             .unwrap_or_default();
-                        post(continuation_terminal_for(request_id, &left, &right, raw, false));
+                        post(continuation_terminal_for(
+                            request_id, &left, &right, raw, false,
+                        ));
                     }
                 }
             }
@@ -596,7 +627,10 @@ enum Terminal {
 /// Resolve a pending request without a result. Sentences simply vanish (the
 /// Scheduler keeps the local candidates); continuations get exactly one terminal.
 fn fail_pending(p: Pending, how: Terminal) {
-    if let PendingKind::Continuation { post, request_id, .. } = p.kind {
+    if let PendingKind::Continuation {
+        post, request_id, ..
+    } = p.kind
+    {
         post(match how {
             Terminal::Failed => ContinuationTerminal::Failed { request_id },
             Terminal::Cancelled => ContinuationTerminal::Cancelled { request_id },
@@ -695,7 +729,7 @@ pub fn inject_transport_fd(raw_fd: i32) -> Result<(), InjectError> {
         }
     };
     *lock_source() = next; // drops (closes) any previously injected, unconsumed fd
-    // The mux thread is spawned lazily; with no thread there is no connection to reset.
+                           // The mux thread is spawned lazily; with no thread there is no connection to reset.
     if MUX.get().is_some() {
         send_cmd(MuxCmd::Reset);
     }
@@ -843,11 +877,7 @@ mod tests {
 
     type Posted = Arc<Mutex<Vec<(String, f32, u64)>>>;
 
-    fn sentence_job(
-        session: u64,
-        ticket: u64,
-        cancel: &Arc<AtomicBool>,
-    ) -> (CloudJob, Posted) {
+    fn sentence_job(session: u64, ticket: u64, cancel: &Arc<AtomicBool>) -> (CloudJob, Posted) {
         let posted: Posted = Arc::default();
         let sink = Arc::clone(&posted);
         let post: CloudSentenceAdmit = Arc::new(move |text, score, epoch, _stamp| {
@@ -963,7 +993,9 @@ mod tests {
         assert_eq!(got.len(), 1);
         assert!(matches!(
             got[0],
-            ContinuationTerminal::Failed { request_id: ContinuationRequestId(5) }
+            ContinuationTerminal::Failed {
+                request_id: ContinuationRequestId(5)
+            }
         ));
     }
 
@@ -998,8 +1030,14 @@ mod tests {
                     session: r.session,
                     request_id: r.request_id,
                     candidates: vec![
-                        CloudCandidate { text: "次".into(), score_milli: 100 },
-                        CloudCandidate { text: "今天天气很好".into(), score_milli: 900 },
+                        CloudCandidate {
+                            text: "次".into(),
+                            score_milli: 100,
+                        },
+                        CloudCandidate {
+                            text: "今天天气很好".into(),
+                            score_milli: 900,
+                        },
                     ],
                 };
                 peer.send_frame(&resp.encode().unwrap()).unwrap();
@@ -1051,13 +1089,19 @@ mod tests {
         wait_for(|| wire.lock().unwrap().len() >= 2);
         assert!(matches!(
             wire.lock().unwrap()[1],
-            Message::Cancel(Cancel { session: SessionId(2), request_id: 9 })
+            Message::Cancel(Cancel {
+                session: SessionId(2),
+                request_id: 9
+            })
         ));
         // A late Response for the cancelled request must not be delivered.
         core.on_message(Message::Response(Response {
             session: SessionId(2),
             request_id: 9,
-            candidates: vec![CloudCandidate { text: "晚".into(), score_milli: 1 }],
+            candidates: vec![CloudCandidate {
+                text: "晚".into(),
+                score_milli: 1,
+            }],
         }));
         assert!(posted.lock().unwrap().is_empty());
         stop.store(true, Ordering::Relaxed);
@@ -1078,7 +1122,10 @@ mod tests {
         core.on_message(Message::Response(Response {
             session: SessionId(4),
             request_id: 1,
-            candidates: vec![CloudCandidate { text: "x".into(), score_milli: 1 }],
+            candidates: vec![CloudCandidate {
+                text: "x".into(),
+                score_milli: 1,
+            }],
         }));
         assert!(posted.lock().unwrap().is_empty());
 
@@ -1088,10 +1135,14 @@ mod tests {
         core.cancel_session_requests(SessionId(4), true);
         assert!(core.pending.is_empty());
         wait_for(|| {
-            wire.lock()
-                .unwrap()
-                .iter()
-                .any(|m| matches!(m, Message::CancelSession(CancelSession { session: SessionId(4) })))
+            wire.lock().unwrap().iter().any(|m| {
+                matches!(
+                    m,
+                    Message::CancelSession(CancelSession {
+                        session: SessionId(4)
+                    })
+                )
+            })
         });
         stop.store(true, Ordering::Relaxed);
     }
@@ -1268,8 +1319,12 @@ mod tests {
         let stop = spawn_helper(helper, true, |peer, m| {
             if let Message::Continuation(c) = m {
                 let frame = match c.request_id {
-                    1 => Response { session: c.session, request_id: 1, candidates: vec![] }
-                        .encode(),
+                    1 => Response {
+                        session: c.session,
+                        request_id: 1,
+                        candidates: vec![],
+                    }
+                    .encode(),
                     2 => ErrorMsg {
                         session: c.session,
                         request_id: 2,
@@ -1298,15 +1353,21 @@ mod tests {
         assert!(core.pending.is_empty());
         assert_eq!(
             *t1.lock().unwrap(),
-            vec![ContinuationTerminal::Empty { request_id: ContinuationRequestId(101) }]
+            vec![ContinuationTerminal::Empty {
+                request_id: ContinuationRequestId(101)
+            }]
         );
         assert_eq!(
             *t2.lock().unwrap(),
-            vec![ContinuationTerminal::Failed { request_id: ContinuationRequestId(102) }]
+            vec![ContinuationTerminal::Failed {
+                request_id: ContinuationRequestId(102)
+            }]
         );
         assert_eq!(
             *t3.lock().unwrap(),
-            vec![ContinuationTerminal::TimedOut { request_id: ContinuationRequestId(103) }]
+            vec![ContinuationTerminal::TimedOut {
+                request_id: ContinuationRequestId(103)
+            }]
         );
         stop.store(true, Ordering::Relaxed);
     }
@@ -1328,16 +1389,24 @@ mod tests {
         core.on_message(Message::Response(Response {
             session: SessionId(2),
             request_id: 6,
-            candidates: vec![CloudCandidate { text: "晚".into(), score_milli: 1 }],
+            candidates: vec![CloudCandidate {
+                text: "晚".into(),
+                score_milli: 1,
+            }],
         }));
         assert_eq!(
             *terminals.lock().unwrap(),
-            vec![ContinuationTerminal::Cancelled { request_id: ContinuationRequestId(9) }]
+            vec![ContinuationTerminal::Cancelled {
+                request_id: ContinuationRequestId(9)
+            }]
         );
         wait_for(|| wire.lock().unwrap().len() >= 2);
         assert!(matches!(
             wire.lock().unwrap()[1],
-            Message::Cancel(Cancel { session: SessionId(2), request_id: 6 })
+            Message::Cancel(Cancel {
+                session: SessionId(2),
+                request_id: 6
+            })
         ));
         stop.store(true, Ordering::Relaxed);
     }
@@ -1355,11 +1424,16 @@ mod tests {
         core.on_message(Message::Response(Response {
             session: SessionId(3),
             request_id: 1,
-            candidates: vec![CloudCandidate { text: "x".into(), score_milli: 1 }],
+            candidates: vec![CloudCandidate {
+                text: "x".into(),
+                score_milli: 1,
+            }],
         }));
         assert_eq!(
             *terminals.lock().unwrap(),
-            vec![ContinuationTerminal::Cancelled { request_id: ContinuationRequestId(55) }]
+            vec![ContinuationTerminal::Cancelled {
+                request_id: ContinuationRequestId(55)
+            }]
         );
         stop.store(true, Ordering::Relaxed);
     }
@@ -1388,7 +1462,9 @@ mod tests {
         assert!(core.delayed.is_empty());
         assert_eq!(
             *terminals.lock().unwrap(),
-            vec![ContinuationTerminal::Cancelled { request_id: ContinuationRequestId(21) }]
+            vec![ContinuationTerminal::Cancelled {
+                request_id: ContinuationRequestId(21)
+            }]
         );
         std::thread::sleep(Duration::from_millis(30));
         assert!(wire.lock().unwrap().is_empty());
@@ -1399,7 +1475,12 @@ mod tests {
         core.handle_job(job);
         core.tick(Instant::now() + Duration::from_millis(400));
         assert_eq!(core.pending.len(), 1);
-        wait_for(|| wire.lock().unwrap().iter().any(|m| matches!(m, Message::Continuation(_))));
+        wait_for(|| {
+            wire.lock()
+                .unwrap()
+                .iter()
+                .any(|m| matches!(m, Message::Continuation(_)))
+        });
 
         // Session drop while debouncing → Cancelled terminal, no frame.
         let cancel3 = Arc::new(AtomicBool::new(false));
@@ -1418,7 +1499,10 @@ mod tests {
         use std::os::fd::AsRawFd;
         assert_eq!(inject_transport_fd(9_999), Err(InjectError::InvalidFd));
         let file = std::fs::File::open("/dev/null").unwrap();
-        assert_eq!(inject_transport_fd(file.as_raw_fd()), Err(InjectError::InvalidFd));
+        assert_eq!(
+            inject_transport_fd(file.as_raw_fd()),
+            Err(InjectError::InvalidFd)
+        );
 
         let (a, _b) = std::os::unix::net::UnixStream::pair().unwrap();
         inject_transport_fd(a.as_raw_fd()).unwrap();
@@ -1438,7 +1522,10 @@ mod tests {
 
         inject_transport_fd(-1).unwrap();
         assert!(matches!(&*lock_source(), TransportSource::Noop));
-        assert!(matches!(default_connector()(), Err(CloudHealthCode::HelperMissing)));
+        assert!(matches!(
+            default_connector()(),
+            Err(CloudHealthCode::HelperMissing)
+        ));
         *lock_source() = TransportSource::DefaultPath;
     }
 }

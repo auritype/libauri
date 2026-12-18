@@ -200,7 +200,13 @@ impl SegmentHabitStore {
         self.record_scoped(InputScheme::FullPinyin, key, surface, now_ms);
     }
 
-    pub fn record_scoped(&mut self, scheme: impl Into<LearningScheme>, key: &str, surface: &str, now_ms: u64) {
+    pub fn record_scoped(
+        &mut self,
+        scheme: impl Into<LearningScheme>,
+        key: &str,
+        surface: &str,
+        now_ms: u64,
+    ) {
         let key = scoped_storage_key(scheme, key);
         if key.is_empty() || surface.is_empty() {
             return;
@@ -232,7 +238,13 @@ impl SegmentHabitStore {
         self.touch_scoped(InputScheme::FullPinyin, key, surface, now_ms);
     }
 
-    pub fn touch_scoped(&mut self, scheme: impl Into<LearningScheme>, key: &str, surface: &str, now_ms: u64) {
+    pub fn touch_scoped(
+        &mut self,
+        scheme: impl Into<LearningScheme>,
+        key: &str,
+        surface: &str,
+        now_ms: u64,
+    ) {
         let key = scoped_storage_key(scheme, key);
         if key.is_empty() || surface.is_empty() {
             return;
@@ -247,7 +259,12 @@ impl SegmentHabitStore {
 
     /// P6 Dismiss：停止该条改选偏好参与重排，但保留记录；
     /// 用户之后再次显式改选同一 `(key, surface)` 时解除。
-    pub fn dismiss_scoped(&mut self, scheme: impl Into<LearningScheme>, key: &str, surface: &str) -> bool {
+    pub fn dismiss_scoped(
+        &mut self,
+        scheme: impl Into<LearningScheme>,
+        key: &str,
+        surface: &str,
+    ) -> bool {
         let key = scoped_storage_key(scheme, key);
         let Some(&i) = self.index.get(&(key, surface.to_string())) else {
             return false;
@@ -261,7 +278,12 @@ impl SegmentHabitStore {
     }
 
     /// P2-B3b：显式 Pin 该 key 下的 surface；pin 同时解除 dismiss。
-    pub fn pin_scoped(&mut self, scheme: impl Into<LearningScheme>, key: &str, surface: &str) -> bool {
+    pub fn pin_scoped(
+        &mut self,
+        scheme: impl Into<LearningScheme>,
+        key: &str,
+        surface: &str,
+    ) -> bool {
         let key = scoped_storage_key(scheme, key);
         let Some(&i) = self.index.get(&(key, surface.to_string())) else {
             return false;
@@ -273,7 +295,12 @@ impl SegmentHabitStore {
         changed
     }
 
-    pub fn unpin_scoped(&mut self, scheme: impl Into<LearningScheme>, key: &str, surface: &str) -> bool {
+    pub fn unpin_scoped(
+        &mut self,
+        scheme: impl Into<LearningScheme>,
+        key: &str,
+        surface: &str,
+    ) -> bool {
         let key = scoped_storage_key(scheme, key);
         let Some(&i) = self.index.get(&(key, surface.to_string())) else {
             return false;
@@ -284,14 +311,24 @@ impl SegmentHabitStore {
         changed
     }
 
-    pub fn is_pinned_scoped(&self, scheme: impl Into<LearningScheme>, key: &str, surface: &str) -> bool {
+    pub fn is_pinned_scoped(
+        &self,
+        scheme: impl Into<LearningScheme>,
+        key: &str,
+        surface: &str,
+    ) -> bool {
         let key = scoped_storage_key(scheme, key);
         self.lookup_storage(&key, surface)
             .is_some_and(|entry| entry.pinned)
     }
 
     /// P6 Forget：删除该条改选偏好并写入 tombstone。
-    pub fn forget_scoped(&mut self, scheme: impl Into<LearningScheme>, key: &str, surface: &str) -> bool {
+    pub fn forget_scoped(
+        &mut self,
+        scheme: impl Into<LearningScheme>,
+        key: &str,
+        surface: &str,
+    ) -> bool {
         let key = scoped_storage_key(scheme, key);
         let map_key = (key, surface.to_string());
         let Some(&i) = self.index.get(&map_key) else {
@@ -724,7 +761,6 @@ mod tests {
         assert_eq!(scheme_from_tag("wubi"), None);
         assert_ne!(scheme_from_tag("sp"), scheme_from_tag("sp.xiaohe"));
     }
-
 
     #[test]
     fn old_habit_format_is_discarded_without_blocking() {

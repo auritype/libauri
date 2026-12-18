@@ -129,7 +129,8 @@ impl InputHistoryService for InputHistoryServiceAdapter {
     }
 
     fn set_learning_shuangpin(&self, layout: ShuangpinScheme) {
-        self.learning_shuangpin.store(layout.as_u8(), Ordering::Release);
+        self.learning_shuangpin
+            .store(layout.as_u8(), Ordering::Release);
     }
 
     fn record_scoped(&self, scheme: InputScheme, key: &str, surface: &str, now_ms: u64) {
@@ -184,12 +185,7 @@ impl InputHistoryService for InputHistoryServiceAdapter {
             .collect()
     }
 
-    fn dismiss_scoped(
-        &self,
-        scheme: InputScheme,
-        key: &str,
-        surface: &str,
-    ) -> bool {
+    fn dismiss_scoped(&self, scheme: InputScheme, key: &str, surface: &str) -> bool {
         if self.is_read_only() {
             return false;
         }
@@ -205,12 +201,7 @@ impl InputHistoryService for InputHistoryServiceAdapter {
         changed
     }
 
-    fn forget_scoped(
-        &self,
-        scheme: InputScheme,
-        key: &str,
-        surface: &str,
-    ) -> bool {
+    fn forget_scoped(&self, scheme: InputScheme, key: &str, surface: &str) -> bool {
         if self.is_read_only() {
             return false;
         }
@@ -230,12 +221,7 @@ impl InputHistoryService for InputHistoryServiceAdapter {
         self.inject_scoped(InputScheme::FullPinyin, query, candidates);
     }
 
-    fn inject_scoped(
-        &self,
-        scheme: InputScheme,
-        query: &str,
-        candidates: &mut Vec<Candidate>,
-    ) {
+    fn inject_scoped(&self, scheme: InputScheme, query: &str, candidates: &mut Vec<Candidate>) {
         let block = self.retrieve_scoped(scheme, query);
         if block.is_empty() {
             return;
@@ -251,11 +237,7 @@ impl InputHistoryService for InputHistoryServiceAdapter {
         *candidates = filtered;
     }
 
-    fn retrieve_scoped(
-        &self,
-        scheme: InputScheme,
-        query: &str,
-    ) -> Vec<Candidate> {
+    fn retrieve_scoped(&self, scheme: InputScheme, query: &str) -> Vec<Candidate> {
         let scope = self.learning_scope(scheme);
         let mut g = self.inner.lock().unwrap();
         let suggestions = g.suggest_exact_scoped(scope, query, SUGGEST_LIMIT);
@@ -493,7 +475,10 @@ mod tests {
         let reopened = InputHistoryServiceAdapter::open(dir.path()).unwrap();
         {
             let g = reopened.inner.lock().unwrap();
-            assert!(g.suggest_exact("nihao", 8).iter().all(|e| e.surface != "泥壕"));
+            assert!(g
+                .suggest_exact("nihao", 8)
+                .iter()
+                .all(|e| e.surface != "泥壕"));
         }
         assert!(reopened.forget_scoped(
             kernel::protocol::mode::InputScheme::FullPinyin,
@@ -519,11 +504,7 @@ mod tests {
         reader.reload_from_disk().unwrap();
         assert_eq!(reader.len(), 2);
         assert!(reader
-            .recent_usage_scoped(
-                kernel::protocol::mode::InputScheme::FullPinyin,
-                1_000,
-                8
-            )
+            .recent_usage_scoped(kernel::protocol::mode::InputScheme::FullPinyin, 1_000, 8)
             .iter()
             .any(|r| r.surface == "泥壕"));
 
@@ -534,11 +515,7 @@ mod tests {
         let reopened = InputHistoryServiceAdapter::open(dir.path()).unwrap();
         assert_eq!(reopened.len(), 3);
         assert!(reopened
-            .recent_usage_scoped(
-                kernel::protocol::mode::InputScheme::FullPinyin,
-                1_000,
-                8
-            )
+            .recent_usage_scoped(kernel::protocol::mode::InputScheme::FullPinyin, 1_000, 8)
             .iter()
             .any(|r| r.surface == "你号"));
     }
@@ -574,7 +551,12 @@ mod tests {
         use kernel::protocol::mode::InputScheme;
         let dir = tempdir().unwrap();
         let svc = InputHistoryServiceAdapter::open(dir.path()).unwrap();
-        svc.record_scoped(InputScheme::FullPinyin, "shurufahouxuanci", "输入法后续按次", 100);
+        svc.record_scoped(
+            InputScheme::FullPinyin,
+            "shurufahouxuanci",
+            "输入法后续按次",
+            100,
+        );
         svc.record_scoped(InputScheme::Shuangpin, "xian", "西安", 200);
 
         let full = svc.retrieve_scoped(InputScheme::FullPinyin, "shurufahouxuanci");
@@ -622,12 +604,13 @@ mod tests {
             .suggest_exact_scoped(InputScheme::Shuangpin, "ui", 8)
             .iter()
             .any(|e| e.key == legacy));
-        assert!(g.suggest_exact_scoped(
-            LearningScheme::live(InputScheme::Shuangpin, ShuangpinScheme::Xiaohe),
-            "ui",
-            8
-        )
-        .iter()
-        .any(|e| e.key == live));
+        assert!(g
+            .suggest_exact_scoped(
+                LearningScheme::live(InputScheme::Shuangpin, ShuangpinScheme::Xiaohe),
+                "ui",
+                8
+            )
+            .iter()
+            .any(|e| e.key == live));
     }
 }

@@ -625,7 +625,7 @@ pub const IBUS_DEFAULT_LEVELS: [i32; 32] = {
     arr[9] = 1; // CHANGE_CAUSE       = FULL
     arr[10] = 1; // AVAILABILITY       = FULL
     arr[11] = 1; // CANDIDATE_POPUP    = FULL
-    // arr[12] PREEDIT stays UNKNOWN (IBus mapping publishes it, fail closed otherwise)
+                 // arr[12] PREEDIT stays UNKNOWN (IBus mapping publishes it, fail closed otherwise)
     arr
 };
 

@@ -75,11 +75,7 @@ fn v2_prefix_distribution_matches_python() {
     for scenario in &reference.scenarios {
         let prefix = model.run_prefix(&scenario.prefix);
         let actual = model.distribution(&prefix.last_hidden.values);
-        close(
-            &actual,
-            &scenario.prefix_last_log_probs,
-            "前缀末位置分布",
-        );
+        close(&actual, &scenario.prefix_last_log_probs, "前缀末位置分布");
         let argmax = |values: &[f32]| {
             values
                 .iter()
@@ -122,7 +118,6 @@ fn v2_resume_joined_matches_python() {
         );
     }
 }
-
 
 #[test]
 fn v2_segmented_forward_is_bit_exact_with_full_prefix() {

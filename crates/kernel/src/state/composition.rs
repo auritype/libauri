@@ -1733,8 +1733,6 @@ mod tests {
         );
     }
 
-
-
     #[test]
     fn per_char_first_slot_dims_residual_like_short_phrase_focus() {
         // PerCharFirstSlot：窗内只剩首音节单字。组合区不得整段铺底，
@@ -1846,12 +1844,11 @@ mod tests {
 
         // 模糊内嵌读音无法对齐原始字母串时，不得屏蔽候选自身的 `syllable_ends`。
         s.preedit = "surufahouxuanci".chars().collect();
-        s.candidate.set_candidates(Arc::from(vec![
-            CandidateEntry::new("输入法后续按次", 0, 0)
+        s.candidate
+            .set_candidates(Arc::from(vec![CandidateEntry::new("输入法后续按次", 0, 0)
                 .with_consumed_end(15)
                 .with_reading("输(shū)入法后续按次")
-                .with_syllable_ends(vec![2, 4, 6, 9, 11, 13, 15]),
-        ]));
+                .with_syllable_ends(vec![2, 4, 6, 9, 11, 13, 15])]));
         s.candidate.set_candidate_selection(None);
         assert_eq!(s.display_preedit_str(), "su'ru'fa'hou'xu'an'ci");
 
@@ -1859,11 +1856,10 @@ mod tests {
         s.preedit = "nihaoshurufahouxuanci".chars().collect();
         s.accumulated_chars = vec!["你好".into()];
         s.segment_model = SegmentModel::new().freeze(Span::new(0, 5), SpanSource::UserSelection);
-        s.candidate.set_candidates(Arc::from(vec![
-            CandidateEntry::new("输入法后续按次", 0, 0)
+        s.candidate
+            .set_candidates(Arc::from(vec![CandidateEntry::new("输入法后续按次", 0, 0)
                 .with_consumed_end(16)
-                .with_syllable_ends(vec![3, 5, 7, 10, 12, 14, 16]),
-        ]));
+                .with_syllable_ends(vec![3, 5, 7, 10, 12, 14, 16])]));
         assert_eq!(s.display_preedit_str(), "你好shu'ru'fa'hou'xu'an'ci");
     }
 

@@ -21,7 +21,6 @@ use crate::credentials::{
 use crate::rate_limit::TokenBucket;
 use crate::retry::{classify_status, Backoff, CircuitBreaker, RetryClass};
 
-
 /// ADR-0019 云语句 TOP-1：系统提示（一句、无候选列表、无解释）。
 const SENTENCE_SYSTEM_PROMPT: &str = "你是一个中文输入法的整句推荐引擎。用户输入了一整句的拼音，\
     请结合给出的上文和下文，写出用户最可能想输入的【一句】中文。\
@@ -48,7 +47,11 @@ pub fn format_sentence_user_prompt(left: &str, right: &str, pinyin: &str) -> Str
 
 /// 把模型原始输出收成一句：取首个非空行，去首尾空白与成对包裹引号；含控制字符 → 空。
 pub fn parse_sentence_output(raw: &str) -> String {
-    let line = raw.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+    let line = raw
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("");
     let line = line
         .trim_matches(|c| matches!(c, '"' | '\'' | '“' | '”' | '‘' | '’' | '「' | '」'))
         .trim();
@@ -590,7 +593,6 @@ mod tests {
         assert!(result.is_empty());
     }
 
-
     #[test]
     fn sentence_prompt_has_context_and_pinyin_but_no_candidate_list() {
         let p = format_sentence_user_prompt("今天", "很好。", "tian qi");
@@ -603,7 +605,10 @@ mod tests {
 
     #[test]
     fn sentence_output_is_one_clean_line() {
-        assert_eq!(parse_sentence_output("\n  “今天天气很好”\n第二行"), "今天天气很好");
+        assert_eq!(
+            parse_sentence_output("\n  “今天天气很好”\n第二行"),
+            "今天天气很好"
+        );
         assert_eq!(parse_sentence_output(""), "");
         assert_eq!(parse_sentence_output("a\u{7}b"), "");
     }

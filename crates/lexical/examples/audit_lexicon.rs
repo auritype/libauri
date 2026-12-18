@@ -15,9 +15,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use auri_lexical::{
-    V8Lexicon, EXACT_DIRECT_MAX_ROWS, SINGLE_SYLLABLE_ENUM_LIMIT,
-};
+use auri_lexical::{V8Lexicon, EXACT_DIRECT_MAX_ROWS, SINGLE_SYLLABLE_ENUM_LIMIT};
 use auri_static_store::aurilex::release::verify_release;
 
 fn main() -> ExitCode {
@@ -33,7 +31,11 @@ fn main() -> ExitCode {
 fn run() -> Result<(), String> {
     let root = std::env::args()
         .nth(1)
-        .or_else(|| std::env::var("AURI_LEXICON_ROOT").ok().filter(|s| !s.is_empty()))
+        .or_else(|| {
+            std::env::var("AURI_LEXICON_ROOT")
+                .ok()
+                .filter(|s| !s.is_empty())
+        })
         .map(PathBuf::from)
         .ok_or("usage: audit_lexicon <lexicon_root>  (or set AURI_LEXICON_ROOT)")?;
     let release = root.join("pinyin");
@@ -41,7 +43,10 @@ fn run() -> Result<(), String> {
     let lex = V8Lexicon::open(&release).map_err(|e| e.to_string())?;
     let n = lex.entry_count();
     if n as u64 != manifest.segments[0].record_count {
-        return Err(format!("record_count {} != manifest {}", n, manifest.segments[0].record_count));
+        return Err(format!(
+            "record_count {} != manifest {}",
+            n, manifest.segments[0].record_count
+        ));
     }
 
     let (mut units_total, mut units_toned, mut with_units, mut alt_rows, mut alt_readings) =
@@ -54,12 +59,17 @@ fn run() -> Result<(), String> {
     let mut single_char_in_max = 0usize;
     let mut multi_char_in_max = 0usize;
     for i in 0..n as u32 {
-        let c = lex.candidate(i).ok_or_else(|| format!("row {i}: unreadable"))?;
+        let c = lex
+            .candidate(i)
+            .ok_or_else(|| format!("row {i}: unreadable"))?;
         if c.pinyin.is_empty() || !c.pinyin.bytes().all(|b| b.is_ascii_lowercase()) {
             return Err(format!("row {i}: bad code {:?}", c.pinyin));
         }
         if c.pinyin < prev {
-            return Err(format!("row {i}: code {:?} sorts before {:?}", c.pinyin, prev));
+            return Err(format!(
+                "row {i}: code {:?} sorts before {:?}",
+                c.pinyin, prev
+            ));
         }
         if c.pinyin != prev && i > 0 {
             let block_len = (i - block_start) as usize;
@@ -87,19 +97,30 @@ fn run() -> Result<(), String> {
             with_units += 1;
             let sum: usize = c.units.iter().map(|b| (b & 0x0F) as usize).sum();
             if sum != c.pinyin.len() {
-                return Err(format!("row {i} {}/{}: unit lengths sum {sum}", c.pinyin, c.text));
+                return Err(format!(
+                    "row {i} {}/{}: unit lengths sum {sum}",
+                    c.pinyin, c.text
+                ));
             }
             units_total += c.units.len();
             units_toned += c.units.iter().filter(|b| (*b >> 4) & 0x07 != 0).count();
         }
         let alt_flag = c.units.first().is_some_and(|b| b & 0x80 != 0);
         if alt_flag != !c.alt.is_empty() {
-            return Err(format!("row {i} {}/{}: alt flag / alt bytes disagree", c.pinyin, c.text));
+            return Err(format!(
+                "row {i} {}/{}: alt flag / alt bytes disagree",
+                c.pinyin, c.text
+            ));
         }
         if !c.alt.is_empty() {
             let k = c.alt[0] as usize;
             if k == 0 || c.alt.len() != 1 + k * c.units.len() {
-                return Err(format!("row {i} {}/{}: alt length {}", c.pinyin, c.text, c.alt.len()));
+                return Err(format!(
+                    "row {i} {}/{}: alt length {}",
+                    c.pinyin,
+                    c.text,
+                    c.alt.len()
+                ));
             }
             alt_rows += 1;
             alt_readings += k;
@@ -140,10 +161,7 @@ fn run() -> Result<(), String> {
         "FAIL"
     };
     let mut gates: BTreeMap<String, String> = BTreeMap::new();
-    gates.insert(
-        "lexicon_generation".into(),
-        manifest.generation.to_string(),
-    );
+    gates.insert("lexicon_generation".into(), manifest.generation.to_string());
     gates.insert(
         "lexicon_content_hash".into(),
         manifest.segments[0].sha256.clone(),
@@ -152,10 +170,7 @@ fn run() -> Result<(), String> {
         "max_atomic_block_len".into(),
         max_atomic_block_len.to_string(),
     );
-    gates.insert(
-        "max_atomic_block_key".into(),
-        max_atomic_block_key.clone(),
-    );
+    gates.insert("max_atomic_block_key".into(), max_atomic_block_key.clone());
     gates.insert(
         "atomic_enum_limit".into(),
         SINGLE_SYLLABLE_ENUM_LIMIT.to_string(),
@@ -169,12 +184,15 @@ fn run() -> Result<(), String> {
         "max_block_single_char".into(),
         single_char_in_max.to_string(),
     );
-    gates.insert(
-        "max_block_multi_char".into(),
-        multi_char_in_max.to_string(),
-    );
+    gates.insert("max_block_multi_char".into(), multi_char_in_max.to_string());
 
-    let pct = |a: usize, b: usize| if b == 0 { 0.0 } else { 100.0 * a as f64 / b as f64 };
+    let pct = |a: usize, b: usize| {
+        if b == 0 {
+            0.0
+        } else {
+            100.0 * a as f64 / b as f64
+        }
+    };
     println!(
         "generation={} entries={n} segment={:.2}MB index={:.2}MB sha256={}",
         manifest.generation,

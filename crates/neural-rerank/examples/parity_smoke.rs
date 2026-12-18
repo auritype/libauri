@@ -95,7 +95,9 @@ fn parse_args() -> Result<CliArgs, String> {
                 .max(1);
         }
     }
-    let model = model.ok_or_else(|| "usage: parity_smoke --model <path.safetensors> [--bench-iters N]".to_string())?;
+    let model = model.ok_or_else(|| {
+        "usage: parity_smoke --model <path.safetensors> [--bench-iters N]".to_string()
+    })?;
     Ok(CliArgs { model, bench_iters })
 }
 

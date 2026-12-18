@@ -928,10 +928,7 @@ battery_threshold = 0.25
             cfg.fallback.local_model_path.as_deref(),
             Some("/usr/share/auritype/models/auri-rerank-4m.safetensors")
         );
-        assert_eq!(
-            cfg.fallback.local_model_kind,
-            NeuralModelKind::AuriRerank4M
-        );
+        assert_eq!(cfg.fallback.local_model_kind, NeuralModelKind::AuriRerank4M);
         assert_eq!(cfg.fallback.battery_threshold, 0.25);
         assert_eq!(cfg.fallback.local_timeout_ms, 200, "缺省字段保默认 200ms");
         // 空路径 → 保默认 None；未知 kind → 保默认 4M。
@@ -1006,7 +1003,6 @@ enabled = true
         let cfg = CoreConfig::from_toml_str("[pinyin]\nscheme = 9\n").unwrap();
         assert_eq!(cfg.input_scheme, InputScheme::FullPinyin);
     }
-
 
     #[test]
     fn wubi_section_parses_variant_and_switches() {

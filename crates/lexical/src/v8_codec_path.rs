@@ -7,11 +7,11 @@ use std::fmt;
 use std::sync::OnceLock;
 
 use auri_input::shuangpin;
-use auri_protocol::snapshots::ShuangpinScheme;
-use auri_static_store::aurilex::constants::CODEC_UUID_FULL_PINYIN_V1;
 use auri_input::syllables::{
     build_syllable_trie, strip_apostrophe_cuts, SyllableTrie, MAX_SYLLABLE_LEN,
 };
+use auri_protocol::snapshots::ShuangpinScheme;
+use auri_static_store::aurilex::constants::CODEC_UUID_FULL_PINYIN_V1;
 
 /// Double-pinyin codec UUID (distinct from full-pinyin Segment Header).
 pub const CODEC_UUID_SHUANGPIN_V1: [u8; 16] = [
@@ -123,11 +123,7 @@ pub fn build_syllable_dag(normalized: &str) -> Result<SyllableDag, PathError> {
         return Err(PathError::NoValidSyllablePath);
     }
 
-    Ok(SyllableDag {
-        len: n,
-        arcs,
-        cuts,
-    })
+    Ok(SyllableDag { len: n, arcs, cuts })
 }
 
 fn arc_score(arc: &SyllableArc, lambda: i64) -> i64 {
@@ -183,7 +179,9 @@ pub fn viterbi_best(dag: &SyllableDag, lambda: i64) -> Result<SyllablePath, Path
                     sc > cur.score
                         || (sc == cur.score
                             && arc.syllable.as_str()
-                                < dag.arcs.get(cur.prev.map(|(_, i)| i).unwrap_or(ai))
+                                < dag
+                                    .arcs
+                                    .get(cur.prev.map(|(_, i)| i).unwrap_or(ai))
                                     .map(|a| a.syllable.as_str())
                                     .unwrap_or(""))
                 }
@@ -312,7 +310,10 @@ pub fn all_paths(dag: &SyllableDag, lambda: i64) -> Vec<SyllablePath> {
         if pos == dag.len {
             out.push(SyllablePath {
                 score,
-                syllables: arcs.iter().map(|&ai| dag.arcs[ai].syllable.clone()).collect(),
+                syllables: arcs
+                    .iter()
+                    .map(|&ai| dag.arcs[ai].syllable.clone())
+                    .collect(),
             });
             continue;
         }
@@ -324,7 +325,11 @@ pub fn all_paths(dag: &SyllableDag, lambda: i64) -> Vec<SyllablePath> {
             }
         }
     }
-    out.sort_by(|a, b| b.score.cmp(&a.score).then_with(|| a.syllables.cmp(&b.syllables)));
+    out.sort_by(|a, b| {
+        b.score
+            .cmp(&a.score)
+            .then_with(|| a.syllables.cmp(&b.syllables))
+    });
     out
 }
 
@@ -494,9 +499,7 @@ mod tests {
 
     #[test]
     fn viterbi_matches_top_of_kbest() {
-        let dag = PinyinCodec
-            .decode_syllable_graph("beijing")
-            .unwrap();
+        let dag = PinyinCodec.decode_syllable_graph("beijing").unwrap();
         let best = viterbi_best(&dag, DEFAULT_SEGMENT_LAMBDA).unwrap();
         let (k, _) = k_best_paths(&dag, 5, DEFAULT_SEGMENT_LAMBDA).unwrap();
         assert_eq!(k[0].syllables, best.syllables);
@@ -506,6 +509,9 @@ mod tests {
     #[test]
     fn codec_uuids_stable() {
         assert_eq!(PinyinCodec.codec_uuid(), CODEC_UUID_FULL_PINYIN_V1);
-        assert_ne!(ShuangpinCodec::default().codec_uuid(), PinyinCodec.codec_uuid());
+        assert_ne!(
+            ShuangpinCodec::default().codec_uuid(),
+            PinyinCodec.codec_uuid()
+        );
     }
 }

@@ -34,9 +34,11 @@ fn open_dict() -> Option<Arc<DictHandle>> {
 }
 
 fn channel_asset_path() -> PathBuf {
-    std::env::var("AURI_CHANNEL_COST").map(PathBuf::from).unwrap_or_else(|_| {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/channel-cost-v1.txt")
-    })
+    std::env::var("AURI_CHANNEL_COST")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/channel-cost-v1.txt")
+        })
 }
 
 fn load_calibrated_costs() -> PhoneticCostMatrix {
@@ -122,9 +124,7 @@ fn exact_full_coverage_present_when_dict_has_word() {
     let decoder = mk_asset_decoder(&*dict, &trie, &matcher);
     for (input, expect) in [("shixian", "实现"), ("fenxi", "分析")] {
         assert!(
-            dict.query_exact(input, 32)
-                .iter()
-                .any(|c| c.text == expect),
+            dict.query_exact(input, 32).iter().any(|c| c.text == expect),
             "词库须含 {input}→{expect}"
         );
         let results = decoder.decode(input, 40);

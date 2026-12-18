@@ -80,7 +80,6 @@ impl Matrix {
     }
 }
 
-
 /// What the caller knows about one candidate. Neither field can be worked out from the candidate
 /// text, which is why they are asked for rather than derived.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -440,7 +439,9 @@ fn parse_schema_version(raw: &str) -> Result<(u32, u32), ModelError> {
         .and_then(|v| v.parse::<u32>().ok())
         .ok_or_else(|| ModelError::Header(format!("invalid schema_version {raw:?}")))?;
     if parts.next().is_some() {
-        return Err(ModelError::Header(format!("invalid schema_version {raw:?}")));
+        return Err(ModelError::Header(format!(
+            "invalid schema_version {raw:?}"
+        )));
     }
     Ok((major, minor))
 }
@@ -461,7 +462,9 @@ fn parse_semver_core(raw: &str) -> Result<(u32, u32, u32), ModelError> {
         .and_then(|v| v.parse::<u32>().ok())
         .ok_or_else(|| ModelError::Header(format!("invalid semantic version {raw:?}")))?;
     if parts.next().is_some() {
-        return Err(ModelError::Header(format!("invalid semantic version {raw:?}")));
+        return Err(ModelError::Header(format!(
+            "invalid semantic version {raw:?}"
+        )));
     }
     Ok((major, minor, patch))
 }
@@ -486,7 +489,9 @@ fn check_min_runtime_version(spec: &str) -> Result<(), ModelError> {
 fn require_non_empty(weights: &Weights<'_>, key: &str) -> Result<String, ModelError> {
     let val = weights.metadata(key)?.trim();
     if val.is_empty() {
-        return Err(ModelError::Header(format!("metadata {key} must not be empty")));
+        return Err(ModelError::Header(format!(
+            "metadata {key} must not be empty"
+        )));
     }
     Ok(val.to_owned())
 }
@@ -555,9 +560,10 @@ impl SentenceModel {
         let created_at = optional_non_empty(&weights, "created_at");
         let git_commit = optional_non_empty(&weights, "git_commit");
         let training_steps = match optional_non_empty(&weights, "training_steps") {
-            Some(raw) => Some(raw.parse::<u64>().map_err(|_| {
-                ModelError::Header(format!("invalid training_steps {raw:?}"))
-            })?),
+            Some(raw) => Some(
+                raw.parse::<u64>()
+                    .map_err(|_| ModelError::Header(format!("invalid training_steps {raw:?}")))?,
+            ),
             None => None,
         };
         let validation_loss = optional_non_empty(&weights, "validation_loss");
@@ -977,7 +983,9 @@ impl SentenceModel {
                 &mut feed_forward.attn_out,
                 &mut feed_forward.attn_scores,
             );
-            feed_forward.normalized.resize(feed_forward.attn_out.len(), 0.0);
+            feed_forward
+                .normalized
+                .resize(feed_forward.attn_out.len(), 0.0);
             linear_into(
                 &feed_forward.attn_out,
                 &block.proj_weight,
@@ -1030,7 +1038,8 @@ impl SentenceModel {
             Some(prefix.last_token),
             scratch,
         );
-        let mut running = self.log_probability_with_scratch(&prefix.last_hidden, tail[0], &mut scratch.logits);
+        let mut running =
+            self.log_probability_with_scratch(&prefix.last_hidden, tail[0], &mut scratch.logits);
         let mut cumulative = Vec::with_capacity(tail.len());
         cumulative.push(running);
         for (state, &next) in states.hidden.iter().zip(&tail[1..]) {
@@ -1133,7 +1142,9 @@ impl SentenceModel {
                 &mut feed_forward.attn_out,
                 &mut feed_forward.attn_scores,
             );
-            feed_forward.normalized.resize(feed_forward.attn_out.len(), 0.0);
+            feed_forward
+                .normalized
+                .resize(feed_forward.attn_out.len(), 0.0);
             linear_into(
                 &feed_forward.attn_out,
                 &block.proj_weight,
@@ -1181,7 +1192,12 @@ impl SentenceModel {
 
     fn normalize_attention_into(&self, x: &[f32], block: &Block, scratch: &mut FeedForwardScratch) {
         scratch.normalized.resize(x.len(), 0.0);
-        rms_norm_into(x, &block.ln1_weight, self.config.n_embd, &mut scratch.normalized);
+        rms_norm_into(
+            x,
+            &block.ln1_weight,
+            self.config.n_embd,
+            &mut scratch.normalized,
+        );
     }
 
     fn rope_tables(&self) -> Option<(&[f32], &[f32], usize)> {
@@ -1278,13 +1294,7 @@ impl SentenceModel {
             Tensor::Quantized { values, scales } => {
                 logits.resize(vocab, 0.0);
                 let rows = &values[..vocab * n_embd];
-                crate::simd::dot_i8_many(
-                    hidden,
-                    rows,
-                    n_embd,
-                    &scales[..vocab],
-                    logits,
-                );
+                crate::simd::dot_i8_many(hidden, rows, n_embd, &scales[..vocab], logits);
                 for &logit in logits.iter() {
                     highest = highest.max(logit);
                 }
@@ -1792,13 +1802,7 @@ fn linear(x: &[f32], w: &Matrix, inputs: usize, outputs: usize) -> Vec<f32> {
     out
 }
 
-fn linear_into(
-    x: &[f32],
-    w: &Matrix,
-    inputs: usize,
-    outputs: usize,
-    out: &mut [f32],
-) {
+fn linear_into(x: &[f32], w: &Matrix, inputs: usize, outputs: usize, out: &mut [f32]) {
     let rows = x.len() / inputs;
     w.dot_mat(x, rows, inputs, outputs, out);
 }
@@ -2553,7 +2557,6 @@ mod tests {
         assert_eq!(considered.as_slice()[0], 0);
     }
 
-
     #[test]
     fn relu_square_matches_definition() {
         assert!((relu_square(0.0) - 0.0).abs() < 1e-6);
@@ -2574,17 +2577,26 @@ mod tests {
             blocks: vec![super::Block {
                 ln1_weight: Vec::new(),
                 qkv_weight: super::Matrix {
-                    inner: super::Tensor::Float(vec![0.0; 3 * base.config.n_embd * base.config.n_embd]),
+                    inner: super::Tensor::Float(vec![
+                        0.0;
+                        3 * base.config.n_embd * base.config.n_embd
+                    ]),
                 },
                 proj_weight: super::Matrix {
                     inner: super::Tensor::Float(vec![0.0; base.config.n_embd * base.config.n_embd]),
                 },
                 ln2_weight: vec![1.0; base.config.n_embd],
                 fc_weight: super::Matrix {
-                    inner: super::Tensor::Float(vec![0.0; 4 * base.config.n_embd * base.config.n_embd]),
+                    inner: super::Tensor::Float(vec![
+                        0.0;
+                        4 * base.config.n_embd * base.config.n_embd
+                    ]),
                 },
                 out_weight: super::Matrix {
-                    inner: super::Tensor::Float(vec![0.0; base.config.n_embd * 4 * base.config.n_embd]),
+                    inner: super::Tensor::Float(vec![
+                        0.0;
+                        base.config.n_embd * 4 * base.config.n_embd
+                    ]),
                 },
             }],
             final_weight: vec![1.0; base.config.n_embd],
@@ -2595,11 +2607,17 @@ mod tests {
             },
             info: super::ModelInfo::default(),
         };
-        assert!(bad_ln1.check_geometry().is_err(), "empty ln1_weight must fail geometry check");
+        assert!(
+            bad_ln1.check_geometry().is_err(),
+            "empty ln1_weight must fail geometry check"
+        );
         bad_ln1.blocks[0].ln1_weight = vec![1.0; base.config.n_embd];
         assert!(bad_ln1.check_geometry().is_ok());
         bad_ln1.blocks[0].ln2_weight.pop();
-        assert!(bad_ln1.check_geometry().is_err(), "short ln2_weight must fail geometry check");
+        assert!(
+            bad_ln1.check_geometry().is_err(),
+            "short ln2_weight must fail geometry check"
+        );
     }
 
     fn make_metadata_only_safetensors(meta: serde_json::Value) -> Vec<u8> {
