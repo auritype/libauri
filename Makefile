@@ -234,6 +234,8 @@ PINYIN_CORPUS := $(CORPUS_ROOT)/wanxiang/dicts
 WUBI_CORPUS   := $(CORPUS_ROOT)/wubi
 PINYIN_INPUT  := $(if $(INPUT),$(INPUT),$(if $(wildcard $(PINYIN_CORPUS)/*.dict.yaml),$(PINYIN_CORPUS),$(CURDIR)/data/fixtures/dicts))
 WUBI_INPUT    := $(if $(INPUT),$(INPUT),$(if $(wildcard $(WUBI_CORPUS)/wubi98.dict.yaml),$(WUBI_CORPUS),$(CURDIR)/data/fixtures/dicts))
+# 五笔 LICENSE/README 的规范副本在发布仓 auritype-data，构建时一并拷入产物根（勿在本仓另存副本）。
+DATA_SRC ?= $(or $(AURITYPE_DATA_SRC),$(CURDIR)/../auritype-data)
 # 排除项：非拼音码（简拼/T9）、中英混输、错音表、方言 —— 与规范 §7 的纳入清单互补
 EXCLUDE ?= abbrev,t9_abbrev,mixed,cuoyin,fangyan
 # lexicon-* 配方显式 CARGO_TARGET_DIR=$(BUILD_ROOT)，cargo 写入 $(BUILD_ROOT)/release（与默认 ./target 一致）。
@@ -258,10 +260,10 @@ define convert_wubi
 	$(CONVERT_BIN) --code-space wubi98 --input $(WUBI_98) \
 	    --common-charset $(WUBI_COMMON) --freq-source $(WUBI_86_CHARS) \
 	    --output $(1)/wubi98 --report-json $(CURDIR)/target/wubi98-report.json
-	cp $(CURDIR)/data/lexicons/licenses/wubi86-GPL-3.0 $(1)/wubi86/LICENSE
-	cp $(CURDIR)/data/lexicons/licenses/wubi86-README.md $(1)/wubi86/README.md
-	cp $(CURDIR)/data/lexicons/licenses/wubi98-UNLICENSE $(1)/wubi98/LICENSE
-	cp $(CURDIR)/data/lexicons/licenses/wubi98-README.md $(1)/wubi98/README.md
+	cp $(DATA_SRC)/lexicons/wubi86/LICENSE $(1)/wubi86/LICENSE
+	cp $(DATA_SRC)/lexicons/wubi86/README.md $(1)/wubi86/README.md
+	cp $(DATA_SRC)/lexicons/wubi98/LICENSE $(1)/wubi98/LICENSE
+	cp $(DATA_SRC)/lexicons/wubi98/README.md $(1)/wubi98/README.md
 	CARGO_TARGET_DIR=$(BUILD_ROOT) $(CARGO) run --release -p auri-lexical --example audit_table -- $(1)/wubi86 $(1)/wubi98
 endef
 
@@ -302,6 +304,9 @@ lexicon-build-wubi:
 	  echo "       维护者语料默认在 $(WUBI_CORPUS)（CORPUS_ROOT=/INPUT= 可覆盖）；公开构建请下载加工词库: make fetch" >&2; \
 	  exit 2; \
 	}
+	@for f in wubi86/LICENSE wubi86/README.md wubi98/LICENSE wubi98/README.md; do \
+	  test -f "$(DATA_SRC)/lexicons/$$f" || { echo "ERROR: missing $(DATA_SRC)/lexicons/$$f (AURITYPE_DATA_SRC= 可覆盖)" >&2; exit 2; }; \
+	done
 	rm -rf "$(OUT)/wubi86" "$(OUT)/wubi98"
 	$(call convert_wubi,$(OUT))
 

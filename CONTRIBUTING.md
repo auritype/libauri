@@ -86,6 +86,8 @@ against the published `raw_sha256` to confirm you have the same corpus snapshot:
 ```bash
 make lexicon-build-pinyin OUT=/tmp/lexicons   # auto-discovers ../auritype-corpus
 make lexicon-build-wubi   OUT=/tmp/lexicons
+# Stage into auritype-data (hashes, .alx.zst, release upload set) + validate:
+make -C ../auritype-data stage-lexicons BUILD_OUT=/tmp/lexicons
 ```
 
 Without access to the corpus (the normal case for public contributors and CI),

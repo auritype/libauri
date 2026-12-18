@@ -29,6 +29,26 @@ use super::reader::validate_bytes;
 pub const MANIFEST_SCHEMA: &str = "auri.v8.release/1";
 pub const MANIFEST_FILE: &str = "manifest.json";
 
+/// Reproducible-build timestamp for `manifest.json`: honor `SOURCE_DATE_EPOCH`
+/// (https://reproducible-builds.org/specs/source-date-epoch/) when set to a
+/// valid non-negative integer, otherwise fall back to the current system time.
+/// Segment bytes are content-derived either way; this only pins the manifest
+/// record so a regeneration can byte-match a published release.
+fn resolve_created_unix() -> u64 {
+    resolve_created_unix_from(std::env::var("SOURCE_DATE_EPOCH").ok().as_deref())
+}
+
+fn resolve_created_unix_from(epoch: Option<&str>) -> u64 {
+    epoch
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .unwrap_or_else(|| {
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0)
+        })
+}
+
 #[derive(Debug, Error)]
 pub enum ReleaseError {
     #[error("io {path}: {source}")]
@@ -299,10 +319,7 @@ pub fn publish(
         schema: MANIFEST_SCHEMA.into(),
         generation,
         previous_generation: None,
-        created_unix: SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0),
+        created_unix: resolve_created_unix(),
         segments: vec![SegmentRecord {
             role: "base".into(),
             path: rel.clone(),
@@ -348,6 +365,16 @@ mod tests {
     };
     use crate::aurilex::writer::{write_segment, FixturePayloads, WriteOptions};
     use tempfile::tempdir;
+
+    #[test]
+    fn source_date_epoch_pins_created_unix() {
+        assert_eq!(resolve_created_unix_from(Some("1795660817")), 1795660817);
+        assert_eq!(resolve_created_unix_from(Some(" 42 ")), 42);
+        // Invalid/absent values fall back to system time (non-zero, sane).
+        for bad in [None, Some(""), Some("not-a-number"), Some("-1")] {
+            assert!(resolve_created_unix_from(bad) > 0, "bad={bad:?}");
+        }
+    }
 
     fn tiny_segment(path: &Path, uuid_byte: u8) {
         let entries = vec![
