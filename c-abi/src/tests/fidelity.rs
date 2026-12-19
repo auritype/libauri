@@ -1,4 +1,5 @@
-//! 全保真哨兵：默认开发/CI 循环必须解析到真实词典（防"缺词典静默降级假绿"）。
+//! 全保真哨兵：词库门禁（lexicon-gate）以 `--ignored` 运行，缺词典必须红
+//! （防"缺词典静默降级假绿"）；普通 CI 无词库时默认忽略，与 decoder 侧同约定。
 //!
 //! 判定链与 `Session::assemble` → `load_lexicons_from_config` 一致
 //! （`resolve_lexicon_root`，见 `abi/shim/session.rs`）：
@@ -206,6 +207,7 @@ fn fidelity_check_rejects_missing() {
 }
 
 /// 哨兵本体：缺词典必须红（防假绿）。薄包装，判定在 `check_full_fidelity`。
+#[ignore = "需词库（AURI_LEXICON_ROOT / data/lexicons）；词库就绪后以 --ignored 运行（见 lexicon-gate）"]
 #[test]
 fn full_fidelity_lexicon_available() {
     let res = resolve_lexicon_root(&auri_config::ConfigContext::open());

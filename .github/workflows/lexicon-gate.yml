@@ -35,3 +35,7 @@ jobs:
         env:
           AURI_LEXICON_ROOT: ${{ github.workspace }}/data/lexicons
         run: cargo test -p auri-decoder --test syllable_segmentation --locked -- --ignored
+      - name: c-abi full-fidelity sentinel (ignored test needs real lexicon)
+        env:
+          AURI_LEXICON_ROOT: ${{ github.workspace }}/data/lexicons
+        run: cargo test -p auri --locked full_fidelity_lexicon_available -- --ignored
