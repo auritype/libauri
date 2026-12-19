@@ -22,7 +22,7 @@ kernel = { path = "../kernel", features = ["assembly"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 libc = "0.2"
-hmac = "0.12"
+hmac = "0.13"
 sha2 = "0.11"
 
 [dev-dependencies]
