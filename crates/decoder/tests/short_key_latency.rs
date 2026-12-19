@@ -118,6 +118,8 @@ fn short_key_character_latency_aligned() {
         }
     }
     // 质量钉：短束宽不能把 `shishi` 的「试」或 `beijing` 的「北京」挤掉。
+    // 基线随词库代次更新（lexicons-v20261218）：`shishi` 双字词频序前移，
+    // 「适时/时时/事事」进入前 9，「试」仍须在窗内（质量钉的本意不变）。
     let shishi: Vec<String> = engine
         .decode(&request("shishi", 9), &cfg, &[])
         .into_iter()
@@ -126,7 +128,7 @@ fn short_key_character_latency_aligned() {
         .collect();
     assert_eq!(
         shishi,
-        vec!["试试", "事实", "实施", "实时", "逝世", "试", "是", "时", "十"]
+        vec!["试试", "事实", "实施", "实时", "逝世", "适时", "时时", "事事", "试"]
     );
     let beijing: Vec<String> = engine
         .decode(&request("beijing", 9), &cfg, &[])
@@ -136,7 +138,7 @@ fn short_key_character_latency_aligned() {
         .collect();
     assert_eq!(
         beijing,
-        vec!["北京", "背景", "北境", "倍径", "倍镜", "北", "被", "呗", "备"]
+        vec!["北京", "背景", "北境", "倍径", "倍镜", "被禁", "北进", "北", "被"]
     );
 
     let (seq_p50, seq_p95, seq_p99, seq_max) = percentiles(per_key);
