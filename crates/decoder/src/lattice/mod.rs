@@ -1073,7 +1073,11 @@ struct PendingState<'a> {
     capture_words: bool,
     /// std 不稳定排序/选择按元素字节数切换分区与小排序实现（阈值 96 / 85）；
     /// 与 `DpState` 同走大元素路径，同分态的相对次序才与逐态物化时一致。
+    /// 32 位目标上指针与 usize 减半，需多 3 个 u64 才保持 > 96 字节（与 64 位同为 104B）。
+    #[cfg(not(target_pointer_width = "32"))]
     _sort_path_padding: [u64; 4],
+    #[cfg(target_pointer_width = "32")]
+    _sort_path_padding: [u64; 7],
 }
 
 const _: () = assert!(std::mem::size_of::<DpState>() > 96);
@@ -1107,7 +1111,10 @@ impl<'a> PendingState<'a> {
             tail_complete,
             all_transitions_seen,
             capture_words,
+            #[cfg(not(target_pointer_width = "32"))]
             _sort_path_padding: [0; 4],
+            #[cfg(target_pointer_width = "32")]
+            _sort_path_padding: [0; 7],
         }
     }
 

@@ -629,7 +629,8 @@ macro_rules! assert_offset {
 }
 
 // Struct Layout Strict Audits according to Platform Semantic ABI - v2 (§6.1 Table)
-assert_sizeof_align!(auri_epoch_t, 40, 40, 4, 8);
+// On 32-bit targets, alignof(u64) is ABI-dependent: 4 on i686 SysV, 8 on ARMv7 AAPCS32.
+assert_sizeof_align!(auri_epoch_t, 40, 40, core::mem::align_of::<u64>(), 8);
 assert_sizeof_align!(auri_string_t, 20, 24, 4, 8);
 assert_sizeof_align!(auri_range_t, 12, 12, 4, 4);
 assert_sizeof_align!(auri_rect_t, 24, 24, 4, 4);
@@ -639,7 +640,7 @@ assert_sizeof_align!(auri_preedit_t, 76, 88, 4, 8);
 assert_sizeof_align!(auri_commit_t, 36, 40, 4, 8);
 assert_sizeof_align!(auri_candidate_t, 68, 80, 4, 8);
 assert_sizeof_align!(auri_candidates_t, 28, 32, 4, 8);
-assert_sizeof_align!(auri_output_t, 64, 88, 4, 8);
+assert_sizeof_align!(auri_output_t, 64, 88, core::mem::align_of::<u64>(), 8);
 assert_sizeof_align!(auri_host_callbacks_t, 56, 104, 4, 8);
 assert_sizeof_align!(auri_prediction_t, 36, 40, 4, 8);
 assert_sizeof_align!(auri_session_params_t, 24, 24, 8, 8);

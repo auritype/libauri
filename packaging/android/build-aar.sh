@@ -15,7 +15,7 @@ mkdir -p "${OUT_DIR}"
 ABIS=("arm64-v8a" "armeabi-v7a" "x86_64")
 
 cd "${ROOT}"
-cargo ndk -p "${MIN_SDK}" \
+cargo ndk --platform "${MIN_SDK}" \
   -t arm64-v8a -t armeabi-v7a -t x86_64 \
   -o "${STAGE}/jni" \
   build --release -p auri --no-default-features --locked

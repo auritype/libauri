@@ -152,6 +152,11 @@ install -D -m 644 "${SRC_ROOT}/data/models/channel-cost-v1.txt" \
 %{_docdir}/auritype-cloud-helper/examples
 
 %changelog
+* Sat Dec 19 2026 AuriType Group <dev@auritype.com> - 2.1.0-5
+- Android AAR: cargo-ndk --platform flag, 32-bit ARMv7 PendingState
+  padding and AAPCS32 u64 alignment asserts.
+- Fix same-tick stale reloads (FileStamp mtime+len+dev+ino) in
+  input-history and segment-habit.
 * Sat Dec 19 2026 AuriType Group <dev@auritype.com> - 2.1.0-4
 - CI green end-to-end: pinned dtolnay toolchain (1.98), aarch64
   std::arch feature-detect path, unconditional userdict modes, deb

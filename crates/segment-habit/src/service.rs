@@ -24,12 +24,36 @@ impl Snapshot for SegmentHabitStore {
     }
 }
 
+/// 文件指纹：`mtime` 在 ext4/overlayfs 上粒度约 1–4ms，同一 tick 内的原子
+/// `rename` 会更换 inode 而 `mtime` 不变；连带比较 `(mtime, len, dev, ino)`
+/// 才能让只读视图立刻看到连续写入，避免同 tick 读到旧快照。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct FileStamp {
+    mtime: Option<SystemTime>,
+    len: u64,
+    #[cfg(unix)]
+    dev_ino: (u64, u64),
+}
+
+impl FileStamp {
+    fn from_meta(meta: &std::fs::Metadata) -> Self {
+        #[cfg(unix)]
+        use std::os::unix::fs::MetadataExt;
+        Self {
+            mtime: meta.modified().ok(),
+            len: meta.len(),
+            #[cfg(unix)]
+            dev_ino: (meta.dev(), meta.ino()),
+        }
+    }
+}
+
 /// 真实现：跨会话同码重排 + 进程级单写者快照。
 pub struct SegmentHabitServiceAdapter {
     inner: Arc<Mutex<SegmentHabitStore>>,
     sink: Arc<Sink<SegmentHabitStore>>,
     path: Option<PathBuf>,
-    loaded_mtime: Mutex<Option<SystemTime>>,
+    loaded_stamp: Mutex<Option<FileStamp>>,
     read_only: AtomicBool,
     /// 当前双拼键位。`0` 是微软双拼。只在双拼读写时进入存储键。
     learning_shuangpin: AtomicU8,
@@ -41,15 +65,15 @@ impl SegmentHabitServiceAdapter {
         let sink = Sink::new(Arc::clone(&inner));
         let sink_dyn: Arc<dyn Flushable> = sink.clone();
         auri_persist::register(Arc::downgrade(&sink_dyn));
-        let loaded_mtime = path
+        let loaded_stamp = path
             .as_ref()
             .and_then(|p| std::fs::metadata(p.join(crate::STORE_FILENAME)).ok())
-            .and_then(|m| m.modified().ok());
+            .map(|m| FileStamp::from_meta(&m));
         Self {
             inner,
             sink,
             path,
-            loaded_mtime: Mutex::new(loaded_mtime),
+            loaded_stamp: Mutex::new(loaded_stamp),
             read_only: AtomicBool::new(false),
             learning_shuangpin: AtomicU8::new(ShuangpinScheme::Mspy.as_u8()),
         }
@@ -86,13 +110,13 @@ impl SegmentHabitServiceAdapter {
         self.read_only.store(true, Ordering::Release);
     }
 
-    /// daemon 已把新快照落盘时，按 mtime 重载本地只读视图。
+    /// daemon 已把新快照落盘时，按文件指纹（mtime + len + dev/ino）重载本地只读视图。
     pub fn reload_from_disk(&self) -> io::Result<()> {
         let Some(path) = &self.path else {
             return Ok(());
         };
         let file = path.join(crate::STORE_FILENAME);
-        let mut loaded = self.loaded_mtime.lock().unwrap();
+        let mut loaded = self.loaded_stamp.lock().unwrap();
         let Ok(meta) = std::fs::metadata(&file) else {
             // daemon clear 删除文件；本地读缓存也必须回到空，而不是保留旧条目。
             if loaded.is_some() {
@@ -102,14 +126,14 @@ impl SegmentHabitServiceAdapter {
             }
             return Ok(());
         };
-        let mtime = meta.modified().ok();
-        if *loaded == mtime {
+        let stamp = Some(FileStamp::from_meta(&meta));
+        if *loaded == stamp {
             return Ok(());
         }
         let store = SegmentHabitStore::open(path, DEFAULT_CAPACITY)?;
         *self.inner.lock().unwrap() = store;
         self.sink.invalidate();
-        *loaded = mtime;
+        *loaded = stamp;
         Ok(())
     }
 
