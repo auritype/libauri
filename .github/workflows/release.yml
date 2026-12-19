@@ -12,7 +12,16 @@ permissions:
 
 jobs:
   linux-deb:
-    runs-on: ubuntu-22.04
+    name: Linux deb (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
     steps:
       - uses: actions/checkout@v5
       - name: Install deb tools
@@ -28,11 +37,14 @@ jobs:
         run: |
           bash scripts/build-debs.sh --profile=release dist/packages
           MAX_GLIBC=2.35 bash scripts/verify-debs.sh dist/packages
+      # Vendored tarball is arch-independent; build it on the amd64 leg
+      # only so merged publish artifacts have unique basenames.
       - name: Build offline vendored source tarball & runtime assets
+        if: matrix.arch == 'amd64'
         run: bash scripts/make-vendored-tarball.sh
       - uses: actions/upload-artifact@v6
         with:
-          name: linux-deb-and-source
+          name: linux-deb-and-source-${{ matrix.arch }}
           path: |
             dist/packages/*.deb
             dist/release/*.tar.xz
