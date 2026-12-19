@@ -1,3 +1,11 @@
+libauri (2.1.0-6) unstable; urgency=medium
+
+  * Release pipeline: build linux .deb packages for arm64 as well as
+    amd64 (native ubuntu-22.04-arm runner matrix leg) so downstream
+    bundle builds no longer starve on missing arm64 packages.
+
+ -- Auritype Group <dev@auritype.com>  Sat, 19 Dec 2026 13:24:00 +0800
+
 libauri (2.1.0-5) unstable; urgency=medium
 
   * Android AAR release fixes: pass --platform instead of lowercase -p to
