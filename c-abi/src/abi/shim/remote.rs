@@ -802,11 +802,24 @@ mod tests {
 
         // 下一个事件触发重连，并先补发队列中的两条，再发当前事件。
         remote.record("nihao", "你号", 3_000);
-        let rows = remote.recent_usage_scoped(InputScheme::FullPinyin, 4_000, 8);
-        let surfaces: Vec<_> = rows.into_iter().map(|r| r.surface).collect();
-        assert!(surfaces.contains(&"你好".to_string()), "{surfaces:?}");
-        assert!(surfaces.contains(&"泥壕".to_string()), "{surfaces:?}");
-        assert!(surfaces.contains(&"你号".to_string()), "{surfaces:?}");
+        // 服务端按连接并发处理，写入可见性可能滞后于客户端 Ack；轮询至三条齐全
+        // （超时才失败），与生产读者容忍最终一致的现实一致，避免负载下竞态 flaky。
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let surfaces: Vec<_> = loop {
+            let rows = remote.recent_usage_scoped(InputScheme::FullPinyin, 4_000, 8);
+            let surfaces: Vec<_> = rows.into_iter().map(|r| r.surface).collect();
+            if ["你好", "泥壕", "你号"]
+                .iter()
+                .all(|want| surfaces.iter().any(|s| s == want))
+            {
+                break surfaces;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "补发后 5s 内三条仍未齐全: {surfaces:?}"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        };
 
         shutdown.store(true, std::sync::atomic::Ordering::Release);
         join.join().unwrap();
