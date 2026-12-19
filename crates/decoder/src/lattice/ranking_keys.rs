@@ -79,17 +79,21 @@ pub(crate) fn prune_beam<S: BeamState>(
     };
 
     // ★ 先去重：每文本取最优代表（完整尾优先，次为归一化分）。
-    // 文本哈希 → 槽位链（同哈希再逐字节比对）：旧 `position()` 线性扫在 beam 大、
-    // soft 剪枝高频触发的列上是 O(n²) 字符串比较（每键 decode ~50ms 主因）。
+    // 用扁平 2 的幂桶表（单次数组下标 + 冲突链）替代 HashMap：
+    // 消除每列多次 mid_prune 的 HashMap 分配与 get+insert 双查，零常驻内存。
     const NO_SLOT: u32 = u32::MAX;
-    let mut dedup: Vec<(f64, S)> = Vec::with_capacity(states.len().min(beam_width * 4));
-    let mut head_of_hash: HashMap<u64, u32> = HashMap::with_capacity(dedup.capacity().min(1024));
-    let mut next_slot: Vec<u32> = Vec::with_capacity(dedup.capacity());
+    let est = states.len().min(beam_width * 4).max(16);
+    let mut dedup: Vec<(f64, S)> = Vec::with_capacity(est);
+    let mut next_slot: Vec<u32> = Vec::with_capacity(est);
+    let bucket_cap = (states.len().saturating_mul(2)).next_power_of_two().max(32);
+    let mut buckets: Vec<u32> = vec![NO_SLOT; bucket_cap];
+    let bucket_mask = bucket_cap - 1;
     for s in states {
         let parts = s.text_parts();
         let hash = text_parts_hash(parts);
         let sc = score(&s);
-        let mut slot = head_of_hash.get(&hash).copied().unwrap_or(NO_SLOT);
+        let b = (hash.wrapping_mul(0x9e37_79b9_7f4a_7c15) as usize) & bucket_mask;
+        let mut slot = buckets[b];
         while slot != NO_SLOT && !text_parts_eq(dedup[slot as usize].1.text_parts(), parts) {
             slot = next_slot[slot as usize];
         }
@@ -108,7 +112,8 @@ pub(crate) fn prune_beam<S: BeamState>(
             }
         } else {
             let idx = dedup.len() as u32;
-            next_slot.push(head_of_hash.insert(hash, idx).unwrap_or(NO_SLOT));
+            next_slot.push(buckets[b]);
+            buckets[b] = idx;
             dedup.push((sc, s));
         }
     }

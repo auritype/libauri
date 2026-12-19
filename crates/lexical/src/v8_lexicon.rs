@@ -448,6 +448,12 @@ impl V8Lexicon {
         if k == 0 || !is_query(pinyin) {
             return (Vec::new(), QueryQuality::Exact);
         }
+        // Short-circuit nonexistent keys straight against mmap before taking
+        // `exact_cache`'s lock or polluting its 512-entry LRU with empty rows.
+        let (lo, hi) = self.seg.exact_range(pinyin.as_bytes());
+        if lo >= hi {
+            return (Vec::new(), QueryQuality::Exact);
+        }
         if let Some(hit) = self.exact_cache.lock().unwrap().get_class(
             self.generation,
             0,
@@ -457,7 +463,7 @@ impl V8Lexicon {
         ) {
             return (hit, QueryQuality::Exact);
         }
-        let out = self.exact_top(pinyin, k);
+        let out = self.exact_top_in(lo, hi, pinyin, k);
         self.exact_cache.lock().unwrap().insert_class(
             self.generation,
             0,
@@ -547,6 +553,10 @@ impl V8Lexicon {
         if lo >= hi {
             return Vec::new();
         }
+        self.exact_top_in(lo, hi, pinyin, k)
+    }
+
+    fn exact_top_in(&self, lo: u32, hi: u32, pinyin: &str, k: usize) -> Vec<HotCandidate> {
         let lex = if hi - lo <= EXACT_DIRECT_MAX_ROWS {
             self.exact_block_top(lo, hi, k)
         } else {

@@ -4104,8 +4104,8 @@ impl<'a> ViterbiDecoder<'a> {
                 .all(|c| c.from == 0 && c.span_consumed_end == input_len);
         let apply_mass = !whole_input_column;
         // 软上限：展开中途剪枝，避免 cand×beam 峰值分配（长拼音卡顿主因之一）。
-        // 取 max(16B, 256)：每次 prune 的 HashMap/排序有固定开销，批量大一点可摊薄；
-        // 峰值仍 ≤ 256 个借用态（约 32KB），最终束宽由 DP_EXPANSION_BUDGET 决定。
+        // 取 max(16B, 256)：每次 prune 的扁平桶表/排序有固定开销，批量大一点可摊薄；
+        // 瞬时态仍在单列作用域内释放、零常驻内存。
         let soft_cap = beam.saturating_mul(16).max(256);
         // WI-31 模糊整词化计分：模糊边与简拼边共用**同一套**"拼接查整词"机制
         // （WI-30 实测：模糊路径若按"多词拼接句"计分，整词只能到 pos 33–65，
@@ -4156,7 +4156,8 @@ impl<'a> ViterbiDecoder<'a> {
         // exact 结果不进词典 Hot Cache（static_engine query_impl），一列内重复
         // joined 串占比高；列作用域内缓存逐位等价（纯查询，词典本列内不变更）。
         // 先查齐再展开：展开阶段的待定态借用 memo 中的词条。
-        let mut word_memo: HashMap<String, Vec<DictEntry>> = HashMap::new();
+        let mut word_memo: HashMap<String, (usize, Vec<DictEntry>)> = HashMap::new();
+        let mut best_whole_ch: Vec<Vec<[f64; 16]>> = Vec::new();
         let mut protected_compound_memo: HashMap<usize, bool> = HashMap::new();
         for cand in cands {
             for prev in &best_prefix[cand.from] {
@@ -4179,7 +4180,9 @@ impl<'a> ViterbiDecoder<'a> {
                         {
                             q.clear();
                         }
-                        word_memo.insert(joined.clone(), q);
+                        let memo_id = best_whole_ch.len();
+                        best_whole_ch.push(vec![[f64::NEG_INFINITY; 16]; q.len()]);
+                        word_memo.insert(joined.clone(), (memo_id, q));
                     }
                 }
             }
@@ -4218,20 +4221,42 @@ impl<'a> ViterbiDecoder<'a> {
                 let mut emitted_whole = false;
                 if joins_whole(prev, cand) {
                     join_into(&mut joined, prev, cand);
-                    let words = word_memo.get(joined.as_str()).expect("queried above");
-                    for w in words.iter() {
+                    let (memo_id, words) = word_memo.get(joined.as_str()).expect("queried above");
+                    let flag_bucket =
+                        usize::from(prev.has_correction_edge || cand.kind == EdgeKind::Correction)
+                            | (usize::from(prev.has_fuzzy_edge || cand.kind == EdgeKind::Fuzzy)
+                                << 1)
+                            | (usize::from(
+                                prev.has_abbrev_edge
+                                    || matches!(
+                                        cand.kind,
+                                        EdgeKind::Abbrev | EdgeKind::TailCompletion
+                                    ),
+                            ) << 2)
+                            | (usize::from(cand.span_consumed_end == input_len) << 3);
+                    let channel =
+                        ChannelLogLik(prev.channel_loglik).add(ChannelLogLik(cand.channel_loglik));
+                    let ch = channel.loglik();
+                    for (w_idx, w) in words.iter().enumerate() {
                         let han = w.text.chars().count();
                         if han < 2 {
                             continue;
                         }
+                        emitted_whole = true;
+                        // 同一 (整词, 边属性桶) 下分数随 channel_loglik 单调非减；
+                        // 已被更高或相等 channel 覆盖的重复整词在 prune_beam 中必然落败，
+                        // 在展开前即跳过（列级临时表，零常驻内存，逐位等价）。
+                        let prev_best = &mut best_whole_ch[*memo_id][w_idx][flag_bucket];
+                        if ch <= *prev_best {
+                            continue;
+                        }
+                        *prev_best = ch;
                         // Bigram vs prev.last_word（整词替换路径）
                         let (bg, next_seen, next_min_ln, _this_seen) =
                             self.transition(prev, &w.text);
                         // 信道税沿边累加（边创建时已按音位档 / abbrev / correction 计税）。
                         // 不得在 joins_whole 再按扁平 δ×steps 重算，否则丢失 Soft/Hard 分档，
                         // 也会对已含 δ_abbrev 的边双重计税。
-                        let channel = ChannelLogLik(prev.channel_loglik)
-                            .add(ChannelLogLik(cand.channel_loglik));
                         let is_user = w.provenance.is_user();
                         let language = match self.bigram {
                             Some(model) => {
@@ -4248,7 +4273,7 @@ impl<'a> ViterbiDecoder<'a> {
                                     + self.weights.bigram * bg
                             }
                         };
-                        let raw = language + channel.loglik();
+                        let raw = language + ch;
                         // 整词覆盖从路径起点到当前边末：word_count 重置为 1。
                         // 整词命中即完整解析：不得继承末简拼边的残键标记，
                         // 否则 finalize 的 INCOMPLETE_TAIL_PENALTY 会把「我们/中国」
@@ -4258,7 +4283,7 @@ impl<'a> ViterbiDecoder<'a> {
                             cand,
                             Some(w),
                             raw,
-                            channel.loglik(),
+                            ch,
                             1,
                             han,
                             true,
@@ -4266,7 +4291,6 @@ impl<'a> ViterbiDecoder<'a> {
                             next_min_ln,
                             self.config.capture_words,
                         ));
-                        emitted_whole = true;
                     }
                 }
                 if emitted_whole {
