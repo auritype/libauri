@@ -8,10 +8,14 @@ on:
 
 permissions:
   contents: write
-  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   linux-deb:
+    timeout-minutes: 45
     name: Linux deb (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -29,7 +33,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential debhelper dpkg-dev pkg-config binutils python3 xz-utils
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: "1.98"
       - uses: Swatinem/rust-cache@v2
@@ -51,6 +55,7 @@ jobs:
             dist/release/*.tar.gz
 
   linux-rpm:
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -68,11 +73,12 @@ jobs:
           path: dist/rpms/*.rpm
 
   android-aar:
+    timeout-minutes: 60
     # Pin 22.04 for predictable NDK 27 (matching prefab abi.json "ndk": 27).
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: "1.98"
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
@@ -86,12 +92,13 @@ jobs:
           path: dist/android/*
 
   ios-xcframework:
+    timeout-minutes: 45
     # macos-14 label resolves to macos-14-arm64-us-default which some
     # runner pools no longer advertise; macos-latest tracks a supported image.
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: "1.98"
           targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
@@ -103,10 +110,11 @@ jobs:
           path: dist/apple/*
 
   windows-sdk:
+    timeout-minutes: 30
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: "1.98"
           targets: x86_64-pc-windows-msvc
@@ -119,6 +127,7 @@ jobs:
           path: dist/windows/*.zip
 
   publish-release:
+    timeout-minutes: 15
     needs: [linux-deb, linux-rpm, android-aar, ios-xcframework, windows-sdk]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
