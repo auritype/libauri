@@ -25,7 +25,9 @@ Prerequisites: a C toolchain + `pkg-config` (`sudo apt install build-essential p
 on Debian/Ubuntu, `sudo dnf install gcc pkgconf-pkg-config` on Fedora), Rust via
 rustup (repo-root `rust-toolchain.toml` pins 1.98 and auto-installs) or a distro
 rustc >= 1.98, and `python3` (used by helper scripts). `curl` + `zstd` are only
-needed for `make fetch-lexicons`; Docker only for `make rpms`. Note `make test`
+needed for `make fetch-lexicons`; `debhelper` + `dpkg-dev` for `make debs`;
+Docker only for `make rpms`. Release tags are `vX.Y.Z-N` and must match
+`VERSION` — see [`docs/RELEASING.md`](docs/RELEASING.md). Note `make test`
 exercises the real lexicons when present (fetched or reused from a sibling
 `auritype-data` checkout — see §4) and quietly skips lexicon-dependent cases
 when absent; `make test-fast` is the hermetic smoke gate. Real-lexicon gates

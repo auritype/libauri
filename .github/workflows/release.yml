@@ -14,9 +14,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify-tag:
+    timeout-minutes: 5
+    name: Release tag matches VERSION
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag must match VERSION
+        run: bash scripts/check-release-tag.sh
+
   linux-deb:
     timeout-minutes: 45
     name: Linux deb (${{ matrix.arch }})
+    needs: verify-tag
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -56,6 +68,7 @@ jobs:
 
   linux-rpm:
     timeout-minutes: 45
+    needs: verify-tag
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -74,6 +87,7 @@ jobs:
 
   android-aar:
     timeout-minutes: 60
+    needs: verify-tag
     # Pin 22.04 for predictable NDK 27 (matching prefab abi.json "ndk": 27).
     runs-on: ubuntu-22.04
     steps:
@@ -93,6 +107,7 @@ jobs:
 
   ios-xcframework:
     timeout-minutes: 45
+    needs: verify-tag
     # macos-14 label resolves to macos-14-arm64-us-default which some
     # runner pools no longer advertise; macos-latest tracks a supported image.
     runs-on: macos-latest
@@ -111,6 +126,7 @@ jobs:
 
   windows-sdk:
     timeout-minutes: 30
+    needs: verify-tag
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7

@@ -7,7 +7,8 @@ ibus 的 bundle 从已发布的 Release 拉上游包，上游没发完不要打 
 
 1. `bash scripts/set-version.sh X.Y.Z-N "变更说明"`，审阅 debian/rpm changelog。
 2. 确认 `main` CI 全绿（含 `rpm-smoke`）。
-3. 打 annotated 或 lightweight tag `vX.Y.Z-N` 并推送。Release workflow 构建
+3. 打 annotated 或 lightweight tag `vX.Y.Z-N` 并推送。tag 必须与 `VERSION`
+   完全一致，否则 Release workflow 在构建前失败。Release workflow 构建
    amd64+arm64 deb、fc42 rpm、Android AAR、iOS XCFramework、Windows SDK、
    vendored tarball，并创建 GitHub Release（含 `SHA256SUMS`）。
 4. 发布失败且 **尚未产生 Release** 时：修 `main`，把 tag 移到修复提交后重推。
