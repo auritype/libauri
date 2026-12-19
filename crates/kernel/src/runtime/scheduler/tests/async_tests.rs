@@ -2680,7 +2680,7 @@ fn prefer_local_does_not_arm_on_device_job() {
     for _ in 0..2 {
         sched.arm_post_frame_enhancement(&plan, vec![("你".into(), 1.0)], "ni", &store.get());
         sched.issue_post_frame_enhancement();
-        while let Ok(_job) = rx.try_recv() {
+        if let Ok(_job) = rx.try_recv() {
             panic!("短输入不得向增强通道投递任务");
         }
     }
