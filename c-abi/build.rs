@@ -17,6 +17,8 @@ fn main() {
     println!("cargo:rerun-if-changed=Cargo.toml");
     println!("cargo:rerun-if-changed=libauri.map");
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let target_arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
+    let target_env = env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
     let crate_version = env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.1.0".to_string());
     let manifest_dir = env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
 
@@ -33,7 +35,17 @@ fn main() {
             println!("cargo:rustc-cdylib-link-arg=-Wl,-soname,{}", soname);
             println!("cargo:rustc-cdylib-link-arg=-Wl,--exclude-libs,ALL");
             let map_path = std::path::Path::new(&manifest_dir).join("libauri.map");
-            if map_path.is_file() {
+            // GNU ld.bfd on non-x86 targets rejects combining rustc's own
+            // generated anonymous version script with ours ("anonymous
+            // version tag cannot be combined with other version tags");
+            // rustc emits no script on x86/x86_64. On affected targets
+            // rustc's script already restricts .dynsym exports to the
+            // #[no_mangle] auri_* symbols, so skip ours there (only the
+            // AURI_1.0 symbol-version node is lost on those arches;
+            // SONAME still guards the ABI).
+            let rustc_own_script = target_env == "gnu"
+                && !matches!(target_arch.as_str(), "x86" | "x86_64");
+            if map_path.is_file() && !rustc_own_script {
                 println!(
                     "cargo:rustc-cdylib-link-arg=-Wl,--version-script,{}",
                     map_path.display()

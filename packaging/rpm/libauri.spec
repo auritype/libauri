@@ -154,6 +154,8 @@ install -D -m 644 "${SRC_ROOT}/data/models/channel-cost-v1.txt" \
 %changelog
 * Sat Dec 19 2026 Auritype Group <dev@auritype.com> - 2.1.0-6
 - Release pipeline builds arm64 linux .debs alongside amd64.
+- c-abi: skip libauri.map on GNU non-x86 (rustc owns the version
+  script there; ld.bfd rejects combining both).
 * Sat Dec 19 2026 AuriType Group <dev@auritype.com> - 2.1.0-5
 - Android AAR: cargo-ndk --platform flag, 32-bit ARMv7 PendingState
   padding and AAPCS32 u64 alignment asserts.

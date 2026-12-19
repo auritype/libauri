@@ -3,6 +3,9 @@ libauri (2.1.0-6) unstable; urgency=medium
   * Release pipeline: build linux .deb packages for arm64 as well as
     amd64 (native ubuntu-22.04-arm runner matrix leg) so downstream
     bundle builds no longer starve on missing arm64 packages.
+  * c-abi build script: do not pass libauri.map on GNU non-x86 targets,
+    where rustc's own anonymous version script would make ld.bfd fail
+    the link; exports stay restricted to auri_* there.
 
  -- Auritype Group <dev@auritype.com>  Sat, 19 Dec 2026 13:24:00 +0800
 
