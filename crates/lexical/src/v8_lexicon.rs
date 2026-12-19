@@ -652,6 +652,65 @@ impl V8Lexicon {
         out
     }
 
+    /// Zero-cache Top-`n` distinct single-character rows whose code starts with
+    /// `prefix` and passes `keep(pinyin, text)`, streamed directly from mmap'd
+    /// `SEC_CHAR_LEX` / `SEC_CHAR_WM` in `(!freq, code.len(), text)` order.
+    pub fn query_single_chars_top_n<F>(
+        &self,
+        prefix: &str,
+        n: usize,
+        mut keep: F,
+    ) -> Vec<HotCandidate>
+    where
+        F: FnMut(&str, &str) -> bool,
+    {
+        if n == 0 || !is_query(prefix) {
+            return Vec::new();
+        }
+        let (lo, hi) = self.seg.prefix_range(prefix.as_bytes());
+        if lo >= hi {
+            return Vec::new();
+        }
+        let (base, len) = self.char_lex;
+        let b = &self.bytes()[base..base + len];
+        let at = |i: usize| rd_u32(b, i * 4);
+        let lb = |x: u32| {
+            let (mut a, mut z) = (0usize, len / 4);
+            while a < z {
+                let m = (a + z) / 2;
+                if at(m) < x {
+                    a = m + 1;
+                } else {
+                    z = m;
+                }
+            }
+            a
+        };
+        let (a, z) = (lb(lo), lb(hi));
+        let span = z.saturating_sub(a);
+        let mut out = Vec::with_capacity(n.min(span));
+        let mut seen = std::collections::HashSet::with_capacity(n.min(span));
+        let r2l = self.chars.rank_to_lex();
+        for i in 0..span {
+            let Some(rank) = self.chars.range_quantile(a, z, i) else {
+                break;
+            };
+            let pos = r2l[rank as usize] as usize;
+            let lex = at(pos);
+            let Some(view) = self.candidate_view(lex) else {
+                continue;
+            };
+            if !keep(&view.pinyin, view.text) || !seen.insert(view.text.to_string()) {
+                continue;
+            }
+            out.push(self.materialize_view(view));
+            if out.len() >= n {
+                break;
+            }
+        }
+        out
+    }
+
     /// Prefix Top-`n` restricted to a selection class, cached per `(prefix, class, k)`.
     pub fn query_prefix_class(
         &self,
@@ -1126,5 +1185,45 @@ mod tests {
         assert_eq!(st.candidates_materialized, 2);
         assert!(st.views_decoded >= 2);
         assert!(st.views_decoded <= l.entry_count());
+    }
+
+    #[test]
+    fn single_chars_top_n_matches_full_syllable_enum() {
+        let entries = vec![
+            LexEntry::new("za", "咋", 100),
+            LexEntry::new("za", "杂", 500),
+            LexEntry::new("zhe", "这", 900),
+            LexEntry::new("zhe", "着", 400),
+            LexEntry::new("zhao", "着", 700),
+            LexEntry::new("zhong", "中", 800),
+            LexEntry::new("zhong", "种", 600),
+            LexEntry::new("zhongguo", "中国", 9999),
+            LexEntry::new("z", "自", 9500),
+            LexEntry::new("zxx", "错", 9400),
+        ];
+        let l = V8Lexicon::from_entries(entries).unwrap();
+        let keep = |py: &str, _: &str| matches!(py, "za" | "zhe" | "zhao" | "zhong");
+
+        let mut oracle: Vec<HotCandidate> = ["za", "zhe", "zhao", "zhong"]
+            .into_iter()
+            .flat_map(|s| l.enumerate_single_chars_for_syllable(s))
+            .collect();
+        oracle.sort_by(|a, b| {
+            b.freq
+                .cmp(&a.freq)
+                .then_with(|| a.pinyin.len().cmp(&b.pinyin.len()))
+                .then_with(|| a.text.cmp(&b.text))
+        });
+        let mut seen = std::collections::HashSet::new();
+        oracle.retain(|e| seen.insert(e.text.clone()));
+
+        for n in [0, 1, 3, 5, 16] {
+            let got = l.query_single_chars_top_n("z", n, keep);
+            let want: Vec<&HotCandidate> = oracle.iter().take(n).collect();
+            assert_eq!(got.len(), want.len(), "n={n}");
+            for (i, (a, b)) in got.iter().zip(want.iter()).enumerate() {
+                assert!(hot_eq(a, b), "n={n} idx={i}: got={a:?} want={b:?}");
+            }
+        }
     }
 }

@@ -148,6 +148,14 @@ impl DictHandle {
         self.lex.enumerate_single_chars_for_syllable(pinyin)
     }
 
+    /// Zero-cache Top-`n` distinct single-character entries matching `prefix` and `keep`.
+    pub fn query_single_chars_top_n<F>(&self, prefix: &str, n: usize, keep: F) -> Vec<HotCandidate>
+    where
+        F: FnMut(&str, &str) -> bool,
+    {
+        self.lex.query_single_chars_top_n(prefix, n, keep)
+    }
+
     /// 调用方给定完整性上限；仅用于诊断/极端块降级，不改变默认产品上限。
     pub fn enumerate_exact_block_with_limit(
         &self,

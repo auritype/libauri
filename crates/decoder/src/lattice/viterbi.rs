@@ -1439,6 +1439,7 @@ impl<'a> ViterbiDecoder<'a> {
     pub(super) fn inject_open_initial_chars(
         &self,
         pinyin: &str,
+        max_results: usize,
         hard_cuts: &[usize],
         results: &mut Vec<SentenceResult>,
         seen: &mut HashSet<String>,
@@ -1451,7 +1452,7 @@ impl<'a> ViterbiDecoder<'a> {
         {
             return Vec::new();
         }
-        let entries = self.query_open_initial_chars(pinyin);
+        let entries = self.query_open_initial_chars(pinyin, max_results);
         if entries.is_empty() {
             return Vec::new();
         }
@@ -1558,38 +1559,52 @@ impl<'a> ViterbiDecoder<'a> {
         tail_chars
     }
 
-    /// 未闭合声母/前缀的全量单字枚举（与原子音节 `enumerate_exact_block` 对齐）。
+    /// 未闭合声母/前缀的单字档枚举（与原子音节 `enumerate_exact_block` 对齐，零额外内存缓存）。
     ///
-    /// 遍历音节表中所有以 `typed` 为真前缀的闭合音节块，合并用户差分层后按词频降序去重，
-    /// 保证单声母（`f`、`zh`）与简拼首音节（`fdsf` 的 `f`）翻页可直达末字。
-    pub(super) fn query_open_initial_chars(&self, typed: &str) -> Vec<DictEntry> {
-        let cap = kernel::foundation::decode_policy::SINGLE_SYLLABLE_ENUM_LIMIT;
-        let mut results: Vec<DictEntry> = Vec::new();
-        for &syl in kernel::foundation::syllables::SYLLABLES {
-            if syl.len() <= typed.len() || !syl.starts_with(typed) {
-                continue;
-            }
-            for hot in self.dict.enumerate_single_chars_for_syllable(syl) {
-                results.push(DictEntry::from(hot));
-            }
-        }
+    /// 直接从 mmap 的 `SEC_CHAR_WM` 按 `(!freq, code.len(), text)` 顺序流式取前
+    /// `limit` 个闭合音节去重单字（不再逐个枚举全部音节块后再全量排序），合并用户
+    /// 差分层后按词频降序去重，保证单声母（`f`、`zh`）与简拼首音节（`fdsf` 的 `f`）
+    /// 翻页可直达所需窗口且首击延迟 < 0.3ms。
+    pub(super) fn query_open_initial_chars(&self, typed: &str, limit: usize) -> Vec<DictEntry> {
+        let enum_cap = kernel::foundation::decode_policy::SINGLE_SYLLABLE_ENUM_LIMIT;
+        // 上下文含单字近期词时 ctx_bonus（0.8）可把低频单字提进首页；无单字上文时
+        // bigram seen_boost（0.08）至多翻 ~14% 频差，留 24 条余量即可。
+        let has_single_context = self.context.iter().any(|w| w.chars().count() == 1);
+        let cap = if has_single_context {
+            enum_cap
+        } else {
+            limit.max(1).saturating_add(24).min(enum_cap)
+        };
+        let mut results: Vec<DictEntry> = self
+            .dict
+            .query_single_chars_top_n(typed, cap, |py, _| {
+                let bytes = py.as_bytes();
+                py.len() > typed.len() && self.trie.find_syllables(bytes, 0).contains(&bytes.len())
+            })
+            .into_iter()
+            .map(DictEntry::from)
+            .collect();
+        let mut has_delta = false;
         if let Some(delta) = self.delta {
             for e in delta.scan_prefix(typed, self.dict.entry_count()) {
                 let Some(entry) = admit_open_initial_char(self.trie, typed, e) else {
                     continue;
                 };
                 results.push(entry);
+                has_delta = true;
             }
         }
-        results.sort_by(|a, b| {
-            b.frequency
-                .cmp(&a.frequency)
-                .then_with(|| a.pinyin.len().cmp(&b.pinyin.len()))
-                .then_with(|| a.text.cmp(&b.text))
-        });
-        let mut seen_text: HashSet<String> = HashSet::new();
-        results.retain(|e| seen_text.insert(e.text.clone()));
-        results.truncate(cap);
+        if has_delta {
+            results.sort_by(|a, b| {
+                b.frequency
+                    .cmp(&a.frequency)
+                    .then_with(|| a.pinyin.len().cmp(&b.pinyin.len()))
+                    .then_with(|| a.text.cmp(&b.text))
+            });
+            let mut seen_text: HashSet<String> = HashSet::new();
+            results.retain(|e| seen_text.insert(e.text.clone()));
+            results.truncate(cap);
+        }
         results
     }
 
@@ -2038,8 +2053,9 @@ impl<'a> ViterbiDecoder<'a> {
             return;
         };
         let lead_len = lead.len();
+        let remaining = max_results.saturating_sub(results.len());
         let mut char_items: Vec<(usize, SentenceResult)> = self
-            .query_open_initial_chars(lead)
+            .query_open_initial_chars(lead, remaining)
             .into_iter()
             .enumerate()
             .filter_map(|(order, e)| {
@@ -4676,8 +4692,13 @@ impl<'a> ViterbiDecoder<'a> {
             &mut seen_texts,
         );
         // `zh` 不是闭合音节。单字档核心窗与词组补全交由 Stage C 排序，长尾全量单字紧随其后。
-        let open_initial_tail =
-            self.inject_open_initial_chars(pinyin, hard_cuts, &mut results, &mut seen_texts);
+        let open_initial_tail = self.inject_open_initial_chars(
+            pinyin,
+            max_results,
+            hard_cuts,
+            &mut results,
+            &mut seen_texts,
+        );
         Self::merge_result_provenance(&mut results);
 
         // Atomic Complete：主窗序 = LexicalEnumerationOrder；禁止 Stage C 结构档重排
