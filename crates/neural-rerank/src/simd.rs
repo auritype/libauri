@@ -94,7 +94,7 @@ pub(crate) fn dot_i8_many(x: &[f32], rows: &[i8], width: usize, scales: &[f32], 
         }
         #[cfg(target_arch = "aarch64")]
         {
-            if std::is_aarch64_feature_detected!("neon") {
+            if std::arch::is_aarch64_feature_detected!("neon") {
                 // SAFETY: NEON and bounds verified above.
                 unsafe {
                     neon::dot_i8_many_neon(x, rows, width, scales, &mut out[..count]);
@@ -173,7 +173,7 @@ pub(crate) fn dot_i8_mat(
         }
         #[cfg(target_arch = "aarch64")]
         {
-            if std::is_aarch64_feature_detected!("neon") {
+            if std::arch::is_aarch64_feature_detected!("neon") {
                 // SAFETY: NEON and all matrix bounds verified above.
                 unsafe {
                     neon::dot_i8_mat_neon(x, m_rows, width, weights, outputs, scales, out);
@@ -210,7 +210,7 @@ pub(crate) fn axpy_f32(dst: &mut [f32], src: &[f32], weight: f32) {
         }
         #[cfg(target_arch = "aarch64")]
         {
-            if std::is_aarch64_feature_detected!("neon") {
+            if std::arch::is_aarch64_feature_detected!("neon") {
                 // SAFETY: NEON verified above and `n <= min(dst.len(), src.len())`.
                 unsafe {
                     neon::axpy_f32_neon(dst, src, weight, n);
@@ -247,7 +247,7 @@ pub(crate) fn dot_f32(a: &[f32], b: &[f32]) -> f32 {
         }
         #[cfg(target_arch = "aarch64")]
         {
-            if std::is_aarch64_feature_detected!("neon") {
+            if std::arch::is_aarch64_feature_detected!("neon") {
                 // SAFETY: NEON is guaranteed by the feature check.
                 return unsafe { neon::dot_f32_neon(a, b) };
             }
@@ -300,7 +300,7 @@ pub(crate) fn dot_f32_rows(
         }
         #[cfg(target_arch = "aarch64")]
         {
-            if std::is_aarch64_feature_detected!("neon") {
+            if std::arch::is_aarch64_feature_detected!("neon") {
                 // SAFETY: NEON and slice bounds verified above.
                 unsafe {
                     neon::dot_f32_rows_neon(query, keys, stride, count, &mut out[..count]);
@@ -410,7 +410,7 @@ pub(crate) fn dot_f32_heads_strided(
         }
         #[cfg(target_arch = "aarch64")]
         {
-            if std::is_aarch64_feature_detected!("neon") {
+            if std::arch::is_aarch64_feature_detected!("neon") {
                 // SAFETY: NEON and all query/keys/out bounds verified above.
                 unsafe {
                     neon::dot_f32_heads_neon(
@@ -453,7 +453,7 @@ pub(crate) fn dot_i8(a: &[f32], b: &[i8]) -> f32 {
         }
         #[cfg(target_arch = "aarch64")]
         {
-            if std::is_aarch64_feature_detected!("neon") {
+            if std::arch::is_aarch64_feature_detected!("neon") {
                 // SAFETY: NEON is guaranteed by the feature check.
                 return unsafe { neon::dot_i8_neon(a, b) };
             }
@@ -485,7 +485,7 @@ pub(crate) fn active_backend() -> &'static str {
         }
         #[cfg(target_arch = "aarch64")]
         {
-            if std::is_aarch64_feature_detected!("neon") {
+            if std::arch::is_aarch64_feature_detected!("neon") {
                 return "neon";
             }
         }

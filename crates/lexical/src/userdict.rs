@@ -134,9 +134,9 @@ const MAX_APPLIED_REQUESTS: usize = 4096;
 /// 进程，密钥没有可安放之处（放同机等于没放）。要挡的是同机其他用户和随手
 /// 打包的备份；root / 恶意程序不在防护范围内。威胁模型见
 /// `docs/architecture/input-decode-lexical.md` 的「用户词学习与持久化」。
-#[cfg(unix)]
+// Unconditional: non-unix `tighten` stubs ignore the mode, but call sites
+// reference the constants on every platform.
 const DIR_MODE: u32 = 0o700;
-#[cfg(unix)]
 const FILE_MODE: u32 = 0o600;
 
 /// 纠正已存在路径的权限（旧版本建的文件可能还是 0664/0775）。失败不致命。
