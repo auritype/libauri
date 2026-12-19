@@ -46,7 +46,7 @@ jobs:
       - name: Build offline vendored source tarball & runtime assets
         if: matrix.arch == 'amd64'
         run: bash scripts/make-vendored-tarball.sh
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-deb-and-source-${{ matrix.arch }}
           path: |
@@ -67,7 +67,7 @@ jobs:
         run: |
           bash scripts/build-rpms.sh --docker dist
           bash scripts/verify-rpms.sh dist/rpms
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-rpm
           path: dist/rpms/*.rpm
@@ -86,7 +86,7 @@ jobs:
         run: cargo install cargo-ndk --locked
       - name: Build Android Prefab AAR
         run: bash packaging/android/build-aar.sh
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: android-aar
           path: dist/android/*
@@ -104,7 +104,7 @@ jobs:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
       - name: Build iOS Static XCFramework
         run: bash packaging/apple/build-xcframework.sh
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: ios-xcframework
           path: dist/apple/*
@@ -121,7 +121,7 @@ jobs:
       - name: Build Windows x64 MSVC SDK
         shell: pwsh
         run: ./packaging/windows/pack-sdk.ps1 -Arch x64
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-sdk
           path: dist/windows/*.zip
