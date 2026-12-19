@@ -21,3 +21,17 @@ ibus 的 bundle 从已发布的 Release 拉上游包，上游没发完不要打 
   各平台 artifact 已齐全；那种情况按 artifact 扁平化后上传，并补 `SHA256SUMS`。
 - arm64 deb 依赖 GNU 非 x86 目标不传 `libauri.map`（rustc 自带版本脚本）。
   改 `c-abi/build.rs` 时两边架构都要能链上。
+
+## 签名、SBOM 与 attestation
+
+publish job 会为每个 Release 生成 `libauri-sbom.spdx.json`，用
+`RELEASE_SIGNING_KEY` secret 对 `SHA256SUMS` 做 SSH 签名（`SHA256SUMS.sig`，
+命名空间 `auritype-releases`），并为全部资产生成 build-provenance
+attestation。验证方法见根目录 `SIGNING.md`。手工补发资产时同样要重签
+`SHA256SUMS` 并重新上传 `.sig`。
+
+## tag 命名（决策记录）
+
+tag 采用 `vX.Y.Z-N`，其中 `N` 是 Debian 修订号、与 deb/rpm 版本号完全
+对应。这是既定方案，不再变更：改名需要同步改跨仓 pins、fetch 脚本与
+`check-version.sh`，收益为零。已发布的 tag 视为不可变。
