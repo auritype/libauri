@@ -10,7 +10,7 @@ auri-protocol = { path = "../protocol" }
 auri-neural-rerank = { path = "../neural-rerank" }
 serde = { workspace = true }
 # 可选模型 hash 门控：hash 不匹配时禁用同步过滤，fail-open。
-sha2 = "0.10"
+sha2 = "0.11"
 
 [dev-dependencies]
 serde_json = { workspace = true }

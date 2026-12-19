@@ -14,5 +14,5 @@ auri-emoji-format = { path = "../../crates/emoji-format" }
 anyhow = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 serde = { workspace = true, features = ["derive"] }
-sha2 = "0.10"
+sha2 = "0.11"
 toml = { workspace = true }

@@ -496,7 +496,7 @@ fn sha256_file(path: &Path) -> Result<String> {
     let bytes = fs::read(path).with_context(|| format!("hash {}", path.display()))?;
     let mut h = Sha256::new();
     h.update(&bytes);
-    Ok(format!("{:x}", h.finalize()))
+    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
 fn run_table(args: &Args, code_space: CodeSpace) -> Result<()> {
