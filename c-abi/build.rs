@@ -43,8 +43,8 @@ fn main() {
             // #[no_mangle] auri_* symbols, so skip ours there (only the
             // AURI_1.0 symbol-version node is lost on those arches;
             // SONAME still guards the ABI).
-            let rustc_own_script = target_env == "gnu"
-                && !matches!(target_arch.as_str(), "x86" | "x86_64");
+            let rustc_own_script =
+                target_env == "gnu" && !matches!(target_arch.as_str(), "x86" | "x86_64");
             if map_path.is_file() && !rustc_own_script {
                 println!(
                     "cargo:rustc-cdylib-link-arg=-Wl,--version-script,{}",
