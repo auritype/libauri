@@ -2140,16 +2140,20 @@ impl<'a> ViterbiDecoder<'a> {
         Some((score, (-clamped).max(0.0), language))
     }
 
-    /// 三词精确组合补召（全拼音、完整音节边界、三词均为完整词条）。
+    /// 三/四词精确组合补召（全拼音、完整音节边界、各段均为完整词条）。
     ///
-    /// 主 Beam 在长输入上可能只保留一条低质量的全长切分，合法三词路径
-    /// （如 `wangfangshiwotongshi` → 王芳 | 是我 | 同事，或
-    /// `shoujibaochanwu` → 收集 | 包 | 产物）在 beam 内被整词先验挤掉。
-    /// 本方法只做有界的三词枚举，不改变 DP 主路径；候选仍由 Stage C 与
-    /// 4M/策略层排序。任何非完整音节、非精确词条或跨硬切组合都不注入。
+    /// 主 Beam 在长输入上可能只保留一条低质量的全长切分，合法组合路径
+    /// （如 `wangfangshiwotongshi` → 王芳 | 是我 | 同事、王芳 | 是 | 我 | 同事，
+    /// 或 `shoujibaochanwu` → 收集 | 包 | 产物）在 beam 内被整词先验挤掉。
+    /// 本方法只做有界的三词（及四词）枚举，不改变 DP 主路径；候选仍由
+    /// Stage C 与 4M/策略层排序。任何非完整音节、非精确词条或跨硬切
+    /// 组合都不注入。
     ///
     /// 首/末段要求 ≥2 字，避免单字×单字爆炸；**中段允许单字**（完整单音节
     /// 词条，如「包」），否则 `收集|包|产物` 这类 2+1+2 路径永远进不了窗。
+    /// 三词先行枚举（保持既有注入顺序与登记次序），四词随后补召并受
+    /// 音节数与切分点预算封顶：四词覆盖「姓名 + 是 + 我 + 同事」这类
+    /// 首末多字、中段单字的四词路径（无「是我」词条时三词枚举够不着）。
     pub(super) fn inject_exact_composed_sentences(
         &self,
         pinyin: &str,
@@ -2162,6 +2166,10 @@ impl<'a> ViterbiDecoder<'a> {
     ) -> HashSet<String> {
         const MAX_COMPOSED: usize = 16;
         const WORDS_PER_SPAN: usize = 4;
+        /// 四词补召的切分点组合预算（枚举层硬顶，与注入数上限相互独立）。
+        const MAX_FOUR_WORD_SPLITS: usize = 1200;
+        /// 四词补召只覆盖中短句：姓名句等典型四词路径均 ≤12 音节。
+        const MAX_FOUR_WORD_SYLLABLES: usize = 12;
         let mut injected_texts = HashSet::new();
         if boundaries.len() < 4
             || pinyin.len() < 12
@@ -2174,41 +2182,89 @@ impl<'a> ViterbiDecoder<'a> {
         if total_syl > self.config.max_syllable_beam {
             return HashSet::new();
         }
+        // span 精确查询按串缓存：同一跨度在三/四词枚举中反复出现；
+        // 缓存未过滤结果，min_chars 过滤仍按段位置逐次进行。
+        let mut span_cache: HashMap<String, Vec<DictEntry>> = HashMap::new();
         let mut injected = 0usize;
-        for i in 1..boundaries.len().saturating_sub(2) {
-            for j in i + 1..boundaries.len().saturating_sub(1) {
-                let a_end = boundaries[i];
-                let b_end = boundaries[j];
-                let spans = [&pinyin[..a_end], &pinyin[a_end..b_end], &pinyin[b_end..]];
-                if spans.iter().any(|span| span.is_empty()) {
-                    continue;
+        // 字典序推进组合下标（在 pool 中选定长递增子集），耗尽返回 false。
+        fn advance_pick(pick: &mut [usize], pool_len: usize) -> bool {
+            let k = pick.len();
+            let mut i = k;
+            while i > 0 {
+                i -= 1;
+                if pick[i] < pool_len - k + i {
+                    pick[i] += 1;
+                    for j in (i + 1)..k {
+                        pick[j] = pick[j - 1] + 1;
+                    }
+                    return true;
                 }
-                let words: Vec<Vec<DictEntry>> = spans
-                    .iter()
-                    .enumerate()
-                    .map(|(span_i, span)| {
+            }
+            false
+        }
+        for word_count in [3usize, 4] {
+            if word_count == 4 && total_syl > MAX_FOUR_WORD_SYLLABLES {
+                continue;
+            }
+            // 切点池 = 内部边界下标 1..len-1；枚举与旧三词双层循环同序
+            // （首切点升序、次切点升序……），三词注入顺序与登记次序不变。
+            let pool: Vec<usize> = (1..boundaries.len() - 1).collect();
+            if pool.len() < word_count - 1 {
+                continue;
+            }
+            let mut pick: Vec<usize> = (0..word_count - 1).collect();
+            let mut splits_seen = 0usize;
+            loop {
+                splits_seen += 1;
+                if word_count == 4 && splits_seen > MAX_FOUR_WORD_SPLITS {
+                    break;
+                }
+                let cuts: Vec<usize> = pick.iter().map(|&pos| pool[pos]).collect();
+                let mut spans: Vec<(&str, usize, usize)> = Vec::with_capacity(word_count);
+                let mut prev_byte = 0usize;
+                for &cut in cuts.iter().chain(std::iter::once(&(boundaries.len() - 1))) {
+                    let byte_end = boundaries[cut];
+                    spans.push((&pinyin[prev_byte..byte_end], prev_byte, byte_end));
+                    prev_byte = byte_end;
+                }
+                if !spans.iter().any(|(span, _, _)| span.is_empty()) {
+                    let mut words: Vec<Vec<DictEntry>> = Vec::with_capacity(word_count);
+                    for (span_i, (span, _, _)) in spans.iter().enumerate() {
                         // 中段允许单字；首/末仍要求多字词条。
-                        let min_chars = if span_i == 1 { 1 } else { 2 };
-                        self.query_layered_exact(span, WORDS_PER_SPAN)
-                            .into_iter()
-                            .filter(|entry| entry.text.chars().count() >= min_chars)
-                            .collect()
-                    })
-                    .collect();
-                if words.iter().any(Vec::is_empty) {
-                    continue;
-                }
-                for first in &words[0] {
-                    for middle in &words[1] {
-                        for last in &words[2] {
+                        let min_chars = if span_i == 0 || span_i == word_count - 1 {
+                            2
+                        } else {
+                            1
+                        };
+                        let span_str = *span;
+                        let cached = span_cache
+                            .entry(span_str.to_owned())
+                            .or_insert_with(|| self.query_layered_exact(span_str, WORDS_PER_SPAN));
+                        words.push(
+                            cached
+                                .iter()
+                                .filter(|entry| entry.text.chars().count() >= min_chars)
+                                .cloned()
+                                .collect(),
+                        );
+                    }
+                    if !words.iter().any(Vec::is_empty) {
+                        // 组合枚举：首段最慢、末段最快（与旧三层循环同序）。
+                        let mut choice = vec![0usize; word_count];
+                        loop {
                             if injected >= MAX_COMPOSED
                                 || results.len() >= max_results.saturating_mul(4)
                             {
                                 return injected_texts;
                             }
-                            let text = format!("{}{}{}", first.text, middle.text, last.text);
+                            let entries: Vec<&DictEntry> = choice
+                                .iter()
+                                .enumerate()
+                                .map(|(i, &c)| &words[i][c])
+                                .collect();
+                            let text = entries.iter().map(|e| e.text.as_str()).collect::<String>();
                             if !seen.insert(text.clone()) {
-                                // Beam 已有同一表面时仍登记为精确三词补召，
+                                // Beam 已有同一表面时仍登记为精确组合补召，
                                 // 否则安全网会把「非 top/非换词」的拼接整句删掉。
                                 injected_texts.insert(text.clone());
                                 if let Some(existing) = results.iter_mut().find(|r| r.text == text)
@@ -2228,117 +2284,126 @@ impl<'a> ViterbiDecoder<'a> {
                                         };
                                     }
                                 }
-                                continue;
-                            }
-                            if !hard_cuts.is_empty()
-                                && [
-                                    (0, a_end, first),
-                                    (a_end, b_end, middle),
-                                    (b_end, pinyin.len(), last),
-                                ]
-                                .iter()
-                                .any(|(start, end, entry)| {
-                                    !self.word_aligns_hard_cuts(
-                                        pinyin,
+                            } else if hard_cuts.is_empty()
+                                || !spans.iter().zip(entries.iter()).any(
+                                    |((_, start, end), entry)| {
+                                        !self.word_aligns_hard_cuts(
+                                            pinyin,
+                                            *start,
+                                            *end,
+                                            hard_cuts,
+                                            entry.text.chars().count(),
+                                        )
+                                    },
+                                )
+                            {
+                                let is_user =
+                                    entries.iter().any(|entry| entry.provenance.is_user());
+                                let language = entries
+                                    .iter()
+                                    .map(|entry| {
+                                        self.lexical_ln(entry.provenance.is_user(), entry.frequency)
+                                    })
+                                    .sum::<f64>()
+                                    + self.context_bonus(&text);
+                                let char_count = text.chars().count();
+                                let factor =
+                                    (char_count as f64).powf(1.0 - self.config.length_norm_alpha);
+                                let score = (language
+                                    - self.weights.word_boundary_penalty * (word_count - 1) as f64
+                                    + 0.3)
+                                    * factor
+                                    + self.weights.unigram_bonus;
+                                let head_chars = entries[0].text.chars().count();
+                                let mut syllable_ends = Vec::new();
+                                for ((_, start, end), entry) in spans.iter().zip(entries.iter()) {
+                                    push_entry_span_syllable_ends(
+                                        &mut syllable_ends,
                                         *start,
                                         *end,
-                                        hard_cuts,
+                                        &entry.units,
                                         entry.text.chars().count(),
-                                    )
-                                })
-                            {
-                                continue;
+                                        pinyin,
+                                    );
+                                }
+                                injected_texts.insert(text.clone());
+                                results.push(SentenceResult {
+                                    text,
+                                    words: if self.config.capture_words {
+                                        entries.iter().map(|entry| entry.text.clone()).collect()
+                                    } else {
+                                        Vec::new()
+                                    },
+                                    score,
+                                    syllable_count: total_syl,
+                                    source: if is_user {
+                                        CandidateSource::UserDict
+                                    } else {
+                                        CandidateSource::Viterbi
+                                    },
+                                    word_count,
+                                    consumed_end: pinyin.len(),
+                                    syllable_ends,
+                                    head_end: spans[0].2,
+                                    head_chars,
+                                    has_multi_char_word: true,
+                                    max_han: entries
+                                        .iter()
+                                        .map(|entry| entry.text.chars().count())
+                                        .max()
+                                        .unwrap_or(1),
+                                    all_transitions_seen: false,
+                                    min_seen_bigram_ln: f64::INFINITY,
+                                    singles_confident: false,
+                                    reading: None,
+                                    has_fuzzy_edge: false,
+                                    has_exact_edge: true,
+                                    has_correction_edge: false,
+                                    has_prediction_edge: false,
+                                    contains_user_word: is_user,
+                                    contains_recent_word: entries
+                                        .iter()
+                                        .any(|entry| self.is_recent_word(&entry.text)),
+                                    sentence_axis: SentenceAxis {
+                                        replacement: ReplacementKind::DifferentSegmentation,
+                                        axis_char: Some(0),
+                                        family_key: 1000 + injected as u32,
+                                        last_key: 0,
+                                        protected: false,
+                                        full_sentence: true,
+                                    },
+                                    score_vector: ScoreVector {
+                                        base_lm: language as f32,
+                                        channel_cost: 0.0,
+                                        memory: 0.0,
+                                        neural: 0.0,
+                                        fusion: score as f32,
+                                        confidence: 1.0 / (1.0 + (-(score as f32)).exp()),
+                                    },
+                                });
+                                injected += 1;
                             }
-                            let is_user = [first, middle, last]
-                                .iter()
-                                .any(|entry| entry.provenance.is_user());
-                            let language = [first, middle, last]
-                                .iter()
-                                .map(|entry| {
-                                    self.lexical_ln(entry.provenance.is_user(), entry.frequency)
-                                })
-                                .sum::<f64>()
-                                + self.context_bonus(&text);
-                            let char_count = text.chars().count();
-                            let factor =
-                                (char_count as f64).powf(1.0 - self.config.length_norm_alpha);
-                            let score = (language - self.weights.word_boundary_penalty * 2.0 + 0.3)
-                                * factor
-                                + self.weights.unigram_bonus;
-                            let head_chars = first.text.chars().count();
-                            let mut syllable_ends = Vec::new();
-                            for (start, end, entry) in [
-                                (0, a_end, first),
-                                (a_end, b_end, middle),
-                                (b_end, pinyin.len(), last),
-                            ] {
-                                push_entry_span_syllable_ends(
-                                    &mut syllable_ends,
-                                    start,
-                                    end,
-                                    &entry.units,
-                                    entry.text.chars().count(),
-                                    pinyin,
-                                );
+                            // 末段最快推进；耗尽则回到下一组切点。
+                            let mut adv = word_count;
+                            let advanced = loop {
+                                if adv == 0 {
+                                    break false;
+                                }
+                                adv -= 1;
+                                choice[adv] += 1;
+                                if choice[adv] < words[adv].len() {
+                                    break true;
+                                }
+                                choice[adv] = 0;
+                            };
+                            if !advanced {
+                                break;
                             }
-                            injected_texts.insert(text.clone());
-                            results.push(SentenceResult {
-                                text,
-                                words: if self.config.capture_words {
-                                    vec![first.text.clone(), middle.text.clone(), last.text.clone()]
-                                } else {
-                                    Vec::new()
-                                },
-                                score,
-                                syllable_count: total_syl,
-                                source: if is_user {
-                                    CandidateSource::UserDict
-                                } else {
-                                    CandidateSource::Viterbi
-                                },
-                                word_count: 3,
-                                consumed_end: pinyin.len(),
-                                syllable_ends,
-                                head_end: a_end,
-                                head_chars,
-                                has_multi_char_word: true,
-                                max_han: [first, middle, last]
-                                    .iter()
-                                    .map(|entry| entry.text.chars().count())
-                                    .max()
-                                    .unwrap_or(1),
-                                all_transitions_seen: false,
-                                min_seen_bigram_ln: f64::INFINITY,
-                                singles_confident: false,
-                                reading: None,
-                                has_fuzzy_edge: false,
-                                has_exact_edge: true,
-                                has_correction_edge: false,
-                                has_prediction_edge: false,
-                                contains_user_word: is_user,
-                                contains_recent_word: [first, middle, last]
-                                    .iter()
-                                    .any(|entry| self.is_recent_word(&entry.text)),
-                                sentence_axis: SentenceAxis {
-                                    replacement: ReplacementKind::DifferentSegmentation,
-                                    axis_char: Some(0),
-                                    family_key: 1000 + injected as u32,
-                                    last_key: 0,
-                                    protected: false,
-                                    full_sentence: true,
-                                },
-                                score_vector: ScoreVector {
-                                    base_lm: language as f32,
-                                    channel_cost: 0.0,
-                                    memory: 0.0,
-                                    neural: 0.0,
-                                    fusion: score as f32,
-                                    confidence: 1.0 / (1.0 + (-(score as f32)).exp()),
-                                },
-                            });
-                            injected += 1;
                         }
                     }
+                }
+                if !advance_pick(&mut pick, pool.len()) {
+                    break;
                 }
             }
         }
@@ -4569,8 +4634,9 @@ impl<'a> ViterbiDecoder<'a> {
             &mut seen_texts,
         );
         self.inject_user_word_prefixes(pinyin, boundaries, &mut results, &mut seen_texts);
-        // 三词精确组合补召：主 Beam 在长句上可能把「王芳 + 是我 + 同事」
-        // /「收集 + 包 + 产物」挤掉，只留下「手机包 + 产物」这类整词先验路径。
+        // 三/四词精确组合补召：主 Beam 在长句上可能把「王芳 + 是我 + 同事」、
+        // 「王芳 + 是 + 我 + 同事」/「收集 + 包 + 产物」挤掉，只留下
+        // 「手机包 + 产物」这类整词先验路径。
         // 全拼音、精确音节边界、首末≥2 字 + 中段可单字时补召，交给 Stage C/4M；
         // 不替代 DP，也不引入简拼/模糊假设。
         let injected_composed_texts = self.inject_exact_composed_sentences(
@@ -4649,13 +4715,13 @@ impl<'a> ViterbiDecoder<'a> {
                 }
             }
         }
-        // 精确三词组合在长句阶梯里只保留 top_full；先把候选留一份，供
+        // 精确三/四词组合在长句阶梯里只保留 top_full；先把候选留一份，供
         // B1 之后仍能进入同屏替代（否则会被 Stage C 窗口之外的阶梯过滤掉）。
         let composed_sentences: Vec<SentenceResult> = results
             .iter()
             .filter(|r| {
                 r.consumed_end == pinyin.len()
-                    && r.word_count == 3
+                    && r.word_count >= 3
                     && injected_composed_texts.contains(&r.text)
             })
             .take(4)
@@ -5607,7 +5673,7 @@ impl<'a> ViterbiDecoder<'a> {
                 results.insert(pos.min(results.len()), recent);
             }
         }
-        // 精确三词组合候选不依赖 hybrid/safety-net 的“只留 top_full”规则；
+        // 精确三/四词组合候选不依赖 hybrid/safety-net 的“只留 top_full”规则；
         // 在安全网前放到槽 0 之后，确保 4M 能看到并按质量决定是否覆盖。
         for alt in &composed_sentences {
             if !results.iter().any(|r| r.text == alt.text) {

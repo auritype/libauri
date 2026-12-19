@@ -966,13 +966,14 @@ fn case_long_sentence_partial_prefix_candidates_and_clause_commit_dict_backed() 
             results[0].word_count == 1 || results[0].consumed_end == pinyin.len(),
             "槽 0 须为词典词或全长路径"
         );
-        // 现有词库基线：40 槽窗口下两条长句各产出 13 条全长拼接句。
+        // 现有词库基线（lexicons-v20261218）：40 槽窗口下两条长句各产出
+        // 至多 14 条全长拼接句（四词精确组合补召新增合法整句登记放行）。
         let full_concat = results
             .iter()
             .filter(|r| r.consumed_end == pinyin.len() && r.word_count > 1)
             .count();
         assert!(
-            full_concat <= 13,
+            full_concat <= 14,
             "全长拼接句超出词库基线（actual {full_concat}）"
         );
         assert!(

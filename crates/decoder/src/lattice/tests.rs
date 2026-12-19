@@ -4649,10 +4649,9 @@ fn shoujibaochanwu_keeps_shouji_homophone_sentence() {
     );
 }
 
-///
-/// 当前未修复；修复候选生成后去掉 `#[ignore]`。
+/// 四词精确组合补召：`王芳 + 是 + 我 + 同事` 经四词枚举进入结果窗，
+/// 并按精确组合登记通过安全网，4M 可见后按质量决定是否覆盖槽 0。
 #[test]
-#[ignore = "known: name-path pruned before 4M rerank; enable after candidate generation fix"]
 fn wangfangshiwotongshi_keeps_name_sentence() {
     let entries = vec![
         raw("wangfang", "王芳", 20564),
