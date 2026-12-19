@@ -97,3 +97,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Cross-target cargo check (${{ matrix.name }})
         run: cargo check -p auri --target ${{ matrix.target }} ${{ matrix.extra }} --locked
+
+  rpm-smoke:
+    name: RPM smoke build (fc42 container)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build & verify RPMs (containerized, script-driven)
+        run: |
+          bash scripts/build-rpms.sh --docker dist
+          bash scripts/verify-rpms.sh dist/rpms
