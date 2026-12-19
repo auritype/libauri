@@ -82,17 +82,23 @@ bash "${ROOT}/scripts/gate-userdict-perms.sh" --lib "${SO}"
 
 echo "== [6/6] C11/C++17 header + pkg-config link probe (Fcitx5/C++ contract) =="
 LIBDIR="$(dirname "${SO}")"
-# PKG_CONFIG_PATH must be sysroot-relative when PKG_CONFIG_SYSROOT_DIR is set;
-# an absolute path that already includes STAGE makes -L resolve on the host
-# and the linker cannot find -lauri.
+# pkg-config does NOT sysroot-prefix PKG_CONFIG_PATH search entries
+# (verified on 0.29.2 and pkgconf: a sysroot-relative entry is searched
+# literally on the host), so the search path must be the absolute staged
+# dir. The sysroot still prefixes -I/-L output exactly once.
 PC_REL="${LIBDIR#"${STAGE}"}/pkgconfig"
 [ -f "${STAGE}${PC_REL}/auri.pc" ] || die "missing staged auri.pc at ${STAGE}${PC_REL}/auri.pc"
 # Unversioned linker name required by -lauri (shipped by libauri-dev).
 [ -e "${LIBDIR}/libauri.so" ] || die "missing ${LIBDIR}/libauri.so (dev symlink)"
-PKG_CONFIG_SYSROOT_DIR="${STAGE}" PKG_CONFIG_PATH="${PC_REL}" \
-  pkg-config --exists auri || die "pkg-config cannot resolve auri"
-CFLAGS="$(PKG_CONFIG_SYSROOT_DIR="${STAGE}" PKG_CONFIG_PATH="${PC_REL}" pkg-config --cflags auri)"
-LIBS="$(PKG_CONFIG_SYSROOT_DIR="${STAGE}" PKG_CONFIG_PATH="${PC_REL}" pkg-config --libs auri)"
+# Empty SYSTEM_LIBRARY_PATH stops --libs filtering the staged -L as a
+# system path (its pre-sysroot value /usr/lib/<multiarch> is one), which
+# would otherwise drop it and leave -lauri unresolvable.
+export PKG_CONFIG_SYSROOT_DIR="${STAGE}"
+export PKG_CONFIG_PATH="${STAGE}${PC_REL}"
+export PKG_CONFIG_SYSTEM_LIBRARY_PATH=""
+pkg-config --exists auri || die "pkg-config cannot resolve auri"
+CFLAGS="$(pkg-config --cflags auri)"
+LIBS="$(pkg-config --libs auri)"
 # shellcheck disable=SC2086
 cc -std=c11 -Wall -Wextra -Werror ${CFLAGS} "${ROOT}/c-abi/tests/c_header_layout.c" ${LIBS} -Wl,-rpath,"${LIBDIR}" -o "${STAGE}/probe_c11"
 "${STAGE}/probe_c11"
