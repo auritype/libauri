@@ -34,7 +34,7 @@ anyhow = "1"
 rand = "0.8"
 ringbuf = "0.4"
 smallvec = "1"
-toml = "0.8"
+toml = "1.2"
 atomic = "0.6"
 
 [profile.bench]
