@@ -935,7 +935,13 @@ mod tests {
     fn test_idempotency_duplicate_events_acknowledged_without_double_learning() {
         // 验证 3：重复发送幂等性，不造成重复学习
         let daemon = Daemon::start();
-        let mut client = auri_personalizationd::Client::connect(&daemon.socket).unwrap();
+        // 生产默认 500ms 超时防止卡死输入线程；这里测的是幂等语义，CI 负载下
+        // 首次落盘可能 >500ms，用宽松超时避免偶发 WouldBlock。
+        let mut client = auri_personalizationd::Client::connect_with_timeout(
+            &daemon.socket,
+            std::time::Duration::from_secs(5),
+        )
+        .unwrap();
         let hello = client
             .hello_with_profile(
                 "client-1",

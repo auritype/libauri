@@ -1762,10 +1762,17 @@ pub struct Client {
 
 impl Client {
     pub fn connect(socket_path: impl AsRef<Path>) -> io::Result<Self> {
-        let stream = UnixStream::connect(socket_path)?;
         // daemon 异常时不得无限阻塞输入线程；超时后上层按写失败处理并保持只读。
-        stream.set_read_timeout(Some(Duration::from_millis(500)))?;
-        stream.set_write_timeout(Some(Duration::from_millis(500)))?;
+        Self::connect_with_timeout(socket_path, Duration::from_millis(500))
+    }
+
+    pub fn connect_with_timeout(
+        socket_path: impl AsRef<Path>,
+        timeout: Duration,
+    ) -> io::Result<Self> {
+        let stream = UnixStream::connect(socket_path)?;
+        stream.set_read_timeout(Some(timeout))?;
+        stream.set_write_timeout(Some(timeout))?;
         Ok(Self {
             reader: BufReader::new(stream),
         })

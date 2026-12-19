@@ -113,11 +113,19 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          path: release-files
+          path: release-staging
           merge-multiple: true
-      - name: Generate SHA256SUMS
-        working-directory: release-files
-        run: sha256sum * > SHA256SUMS
+      - name: Flatten release assets & generate SHA256SUMS
+        run: |
+          mkdir -p release-files
+          while IFS= read -r -d '' f; do
+            base="$(basename "$f")"
+            [ ! -e "release-files/${base}" ] || { echo "ERROR: duplicate asset name ${base}" >&2; exit 1; }
+            mv "$f" "release-files/${base}"
+          done < <(find release-staging -type f -print0)
+          cd release-files
+          sha256sum * > SHA256SUMS
+          ls -lh
       - uses: softprops/action-gh-release@v3
         with:
           files: release-files/*
