@@ -14,7 +14,7 @@ jobs:
   linux-deb:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install deb tools
         run: |
           sudo apt-get update
@@ -28,7 +28,7 @@ jobs:
           MAX_GLIBC=2.35 bash scripts/verify-debs.sh dist/packages
       - name: Build offline vendored source tarball & runtime assets
         run: bash scripts/make-vendored-tarball.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: linux-deb-and-source
           path: |
@@ -39,7 +39,7 @@ jobs:
   linux-rpm:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # Same code path as local builds: scripts/build-rpms.sh runs rpmbuild
       # inside its fedora:42 container and installs rustup there (Fedora's
       # packaged rustc specs conflict with libauri.map). No duplicated
@@ -48,7 +48,7 @@ jobs:
         run: |
           bash scripts/build-rpms.sh --docker dist
           bash scripts/verify-rpms.sh dist/rpms
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: linux-rpm
           path: dist/rpms/*.rpm
@@ -58,7 +58,7 @@ jobs:
     # which makes cargo-ndk -p 26 panic with "unknown package: 26".
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
@@ -72,7 +72,7 @@ jobs:
         run: cargo install cargo-ndk --locked
       - name: Build Android Prefab AAR
         run: bash packaging/android/build-aar.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: android-aar
           path: dist/android/*
@@ -82,13 +82,13 @@ jobs:
     # runner pools no longer advertise; macos-latest tracks a supported image.
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
       - name: Build iOS Static XCFramework
         run: bash packaging/apple/build-xcframework.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: ios-xcframework
           path: dist/apple/*
@@ -96,14 +96,14 @@ jobs:
   windows-sdk:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
       - name: Build Windows x64 MSVC SDK
         shell: pwsh
         run: ./packaging/windows/pack-sdk.ps1 -Arch x64
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: windows-sdk
           path: dist/windows/*.zip
@@ -113,14 +113,14 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: release-files
           merge-multiple: true
       - name: Generate SHA256SUMS
         working-directory: release-files
         run: sha256sum * > SHA256SUMS
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: release-files/*
           generate_release_notes: true
