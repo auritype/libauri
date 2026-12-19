@@ -131,11 +131,25 @@ jobs:
     needs: [linux-deb, linux-rpm, android-aar, ios-xcframework, windows-sdk]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@v7
         with:
           path: release-staging
           merge-multiple: true
+      - uses: actions/checkout@v7
+        with:
+          path: source
+      - name: Generate SBOM (SPDX JSON)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: source
+          format: spdx-json
+          output-file: sbom-out/libauri-sbom.spdx.json
+          upload-artifact: "false"
       - name: Flatten release assets & generate SHA256SUMS
         run: |
           mkdir -p release-files
@@ -144,9 +158,28 @@ jobs:
             [ ! -e "release-files/${base}" ] || { echo "ERROR: duplicate asset name ${base}" >&2; exit 1; }
             mv "$f" "release-files/${base}"
           done < <(find release-staging -type f -print0)
+          cp sbom-out/libauri-sbom.spdx.json release-files/
           cd release-files
           sha256sum * > SHA256SUMS
           ls -lh
+      - name: Sign SHA256SUMS (SSH signature, see SIGNING.md)
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "::warning::RELEASE_SIGNING_KEY secret not set; skipping SHA256SUMS signing"
+            exit 0
+          fi
+          umask 077
+          printf '%s\n' "$RELEASE_SIGNING_KEY" > /tmp/release-signing.key
+          chmod 600 /tmp/release-signing.key
+          ssh-keygen -Y sign -f /tmp/release-signing.key -n auritype-releases release-files/SHA256SUMS
+          rm -f /tmp/release-signing.key
+          ls -lh release-files/SHA256SUMS.sig
+      - name: Attest build provenance for release assets
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "release-files/*"
       - uses: softprops/action-gh-release@v3
         with:
           files: release-files/*
