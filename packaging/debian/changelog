@@ -1,3 +1,12 @@
+libauri (2.1.0-3) unstable; urgency=medium
+
+  * Release CI fixes: Windows WriteLock no longer references flock constants
+    outside cfg(unix); verify-debs pkg-config probe uses sysroot-relative
+    PKG_CONFIG_PATH; Android AAR pins ubuntu-22.04 and installs
+    platforms;android-26; iOS job uses macos-latest.
+
+ -- AuriType Group <dev@auritype.com>  Sat, 19 Dec 2026 09:20:00 +0800
+
 libauri (2.1.0-2) unstable; urgency=medium
 
   * Test hermeticity for real-lexicon suites: alignment probe fix (raw

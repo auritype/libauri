@@ -82,10 +82,17 @@ bash "${ROOT}/scripts/gate-userdict-perms.sh" --lib "${SO}"
 
 echo "== [6/6] C11/C++17 header + pkg-config link probe (Fcitx5/C++ contract) =="
 LIBDIR="$(dirname "${SO}")"
-PKG_CONFIG_SYSROOT_DIR="${STAGE}" PKG_CONFIG_PATH="${LIBDIR}/pkgconfig" \
+# PKG_CONFIG_PATH must be sysroot-relative when PKG_CONFIG_SYSROOT_DIR is set;
+# an absolute path that already includes STAGE makes -L resolve on the host
+# and the linker cannot find -lauri.
+PC_REL="${LIBDIR#"${STAGE}"}/pkgconfig"
+[ -f "${STAGE}${PC_REL}/auri.pc" ] || die "missing staged auri.pc at ${STAGE}${PC_REL}/auri.pc"
+# Unversioned linker name required by -lauri (shipped by libauri-dev).
+[ -e "${LIBDIR}/libauri.so" ] || die "missing ${LIBDIR}/libauri.so (dev symlink)"
+PKG_CONFIG_SYSROOT_DIR="${STAGE}" PKG_CONFIG_PATH="${PC_REL}" \
   pkg-config --exists auri || die "pkg-config cannot resolve auri"
-CFLAGS="$(PKG_CONFIG_SYSROOT_DIR="${STAGE}" PKG_CONFIG_PATH="${LIBDIR}/pkgconfig" pkg-config --cflags auri)"
-LIBS="$(PKG_CONFIG_SYSROOT_DIR="${STAGE}" PKG_CONFIG_PATH="${LIBDIR}/pkgconfig" pkg-config --libs auri)"
+CFLAGS="$(PKG_CONFIG_SYSROOT_DIR="${STAGE}" PKG_CONFIG_PATH="${PC_REL}" pkg-config --cflags auri)"
+LIBS="$(PKG_CONFIG_SYSROOT_DIR="${STAGE}" PKG_CONFIG_PATH="${PC_REL}" pkg-config --libs auri)"
 # shellcheck disable=SC2086
 cc -std=c11 -Wall -Wextra -Werror ${CFLAGS} "${ROOT}/c-abi/tests/c_header_layout.c" ${LIBS} -Wl,-rpath,"${LIBDIR}" -o "${STAGE}/probe_c11"
 "${STAGE}/probe_c11"

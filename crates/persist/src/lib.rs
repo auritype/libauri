@@ -170,38 +170,48 @@ pub struct WriteLock {
 
 impl WriteLock {
     pub fn acquire(snapshot: &Path) -> io::Result<Self> {
-        Self::acquire_with(snapshot, libc::LOCK_EX)
+        #[cfg(unix)]
+        {
+            Self::acquire_unix(snapshot, libc::LOCK_EX)
+        }
+        #[cfg(not(unix))]
+        {
+            // Non-Unix: no multi-process flock; single-process writers only.
+            let _ = snapshot;
+            Ok(Self {})
+        }
     }
 
     /// 非阻塞变体：daemon 启动时用来检测同一 Profile 是否已有 writer，
     /// 第二个实例直接失败而不是挂起。
     pub fn try_acquire(snapshot: &Path) -> io::Result<Self> {
-        Self::acquire_with(snapshot, libc::LOCK_EX | libc::LOCK_NB)
-    }
-
-    fn acquire_with(snapshot: &Path, flags: libc::c_int) -> io::Result<Self> {
         #[cfg(unix)]
         {
-            use std::os::unix::fs::OpenOptionsExt;
-            use std::os::unix::io::AsRawFd;
-            let lock_path = snapshot.with_extension("lock");
-            let file = OpenOptions::new()
-                .create(true)
-                .read(true)
-                .write(true)
-                .mode(0o600)
-                .open(&lock_path)?;
-            let rc = unsafe { libc::flock(file.as_raw_fd(), flags) };
-            if rc != 0 {
-                return Err(io::Error::last_os_error());
-            }
-            Ok(Self { file })
+            Self::acquire_unix(snapshot, libc::LOCK_EX | libc::LOCK_NB)
         }
         #[cfg(not(unix))]
         {
-            let _ = (snapshot, flags);
+            let _ = snapshot;
             Ok(Self {})
         }
+    }
+
+    #[cfg(unix)]
+    fn acquire_unix(snapshot: &Path, flags: libc::c_int) -> io::Result<Self> {
+        use std::os::unix::fs::OpenOptionsExt;
+        use std::os::unix::io::AsRawFd;
+        let lock_path = snapshot.with_extension("lock");
+        let file = OpenOptions::new()
+            .create(true)
+            .read(true)
+            .write(true)
+            .mode(0o600)
+            .open(&lock_path)?;
+        let rc = unsafe { libc::flock(file.as_raw_fd(), flags) };
+        if rc != 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(Self { file })
     }
 }
 

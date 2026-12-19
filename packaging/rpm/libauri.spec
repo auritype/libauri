@@ -6,7 +6,7 @@
 
 Name:           libauri
 Version:        %{?pkg_version}%{!?pkg_version:2.1.0}
-Release:        %{?pkg_release}%{!?pkg_release:2}%{?dist}
+Release:        %{?pkg_release}%{!?pkg_release:3}%{?dist}
 Summary:        AuriType cross-platform C-ABI IME runtime library
 License:        BSD-3-Clause AND Apache-2.0
 URL:            https://github.com/auritype/libauri
@@ -152,6 +152,9 @@ install -D -m 644 "${SRC_ROOT}/data/models/channel-cost-v1.txt" \
 %{_docdir}/auritype-cloud-helper/examples
 
 %changelog
+* Sat Dec 19 2026 AuriType Group <dev@auritype.com> - 2.1.0-3
+- Release CI: Windows flock cfg, deb pkg-config sysroot probe, Android
+  platform 26 + ubuntu-22.04 pin, iOS macos-latest.
 * Fri Dec 18 2026 AuriType Group <dev@auritype.com> - 2.1.0-2
 - Hermetic real-lexicon test gating (alignment probe, wubi/decoder guards).
 - Sync-filter/conformance snapshots synced to lexicons-v20261202 / model-4m-v2.3.0.
