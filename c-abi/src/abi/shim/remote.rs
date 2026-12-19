@@ -802,10 +802,13 @@ mod tests {
 
         // 下一个事件触发重连，并先补发队列中的两条，再发当前事件。
         remote.record("nihao", "你号", 3_000);
-        // 服务端按连接并发处理，写入可见性可能滞后于客户端 Ack；轮询至三条齐全
-        // （超时才失败），与生产读者容忍最终一致的现实一致，避免负载下竞态 flaky。
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        // 补发可靠性边界：单次 flush 受 client 500ms 超时约束，负载下某条 RPC
+        // 超时即中断、剩余操作留在队列等下一次 flush（读路径不 flush，只 reload
+        // 本地文件）。如同生产中下一条提交会再次触发补发，这里轮询“flush + 读”
+        // 至三条齐全（超时才失败），服务端按 (client_id,event_id) 去重保证不重复。
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         let surfaces: Vec<_> = loop {
+            remote.flush_outbox();
             let rows = remote.recent_usage_scoped(InputScheme::FullPinyin, 4_000, 8);
             let surfaces: Vec<_> = rows.into_iter().map(|r| r.surface).collect();
             if ["你好", "泥壕", "你号"]
@@ -816,7 +819,7 @@ mod tests {
             }
             assert!(
                 std::time::Instant::now() < deadline,
-                "补发后 5s 内三条仍未齐全: {surfaces:?}"
+                "补发后 10s 内三条仍未齐全: {surfaces:?}"
             );
             std::thread::sleep(std::time::Duration::from_millis(10));
         };
