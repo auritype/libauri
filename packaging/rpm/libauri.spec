@@ -152,6 +152,10 @@ install -D -m 644 "${SRC_ROOT}/data/models/channel-cost-v1.txt" \
 %{_docdir}/auritype-cloud-helper/examples
 
 %changelog
+* Sat Dec 19 2026 AuriType Group <dev@auritype.com> - 2.1.0-4
+- CI green end-to-end: pinned dtolnay toolchain (1.98), aarch64
+  std::arch feature-detect path, unconditional userdict modes, deb
+  pkg-config probe fix, clippy/test hermeticity.
 * Sat Dec 19 2026 AuriType Group <dev@auritype.com> - 2.1.0-3
 - Release CI: Windows flock cfg, deb pkg-config sysroot probe, Android
   platform 26 + ubuntu-22.04 pin, iOS macos-latest.
