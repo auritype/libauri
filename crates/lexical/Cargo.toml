@@ -15,7 +15,7 @@ smallvec = { workspace = true, features = ["serde"] }
 memmap2 = "0.9"
 thiserror = { workspace = true }
 tracing = { workspace = true }
-lru = "0.12"
+lru = "0.19"
 toml = { workspace = true }
 
 [dev-dependencies]
